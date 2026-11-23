@@ -1,17 +1,42 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/champ_texte.dart';
 
 /// Page de réinitialisation du mot de passe.
-class MotDePasseOublieScreen extends StatelessWidget {
+class MotDePasseOublieScreen extends StatefulWidget {
   const MotDePasseOublieScreen({super.key});
+
+  @override
+  State<MotDePasseOublieScreen> createState() => _MotDePasseOublieScreenState();
+}
+
+class _MotDePasseOublieScreenState extends State<MotDePasseOublieScreen> {
+  final TextEditingController _email = TextEditingController();
+  String? _erreur;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _envoyer() {
+    final String email = _email.text.trim();
+    if (!email.contains('@') || !email.contains('.')) {
+      setState(() => _erreur = 'Saisissez une adresse e-mail valide.');
+      return;
+    }
+    afficherMessage(context, 'Lien de réinitialisation envoyé à $email');
+    Navigator.of(context).maybePop();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: AppBar(leading: const BackButton(), title: const Text('')),
+      appBar: AppBar(title: const Text('')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: <Widget>[
@@ -22,12 +47,12 @@ class MotDePasseOublieScreen extends StatelessWidget {
               height: 56,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                color: AppColors.tealLight,
+                color: AppColors.sarcelleVoile,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.lock_reset_rounded,
-                color: AppColors.teal,
+                color: AppColors.sarcelle,
               ),
             ),
           ),
@@ -43,20 +68,22 @@ class MotDePasseOublieScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 28),
-          const ChampTexte(
+          ChampTexte(
             libelle: 'Adresse e-mail',
             placeholder: 'vous@exemple.sn',
             icone: Icons.mail_outline_rounded,
             clavier: TextInputType.emailAddress,
+            controleur: _email,
+            erreur: _erreur,
           ),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: () {},
+            onPressed: _envoyer,
             child: const Text('Envoyer le lien'),
           ),
           const SizedBox(height: 14),
           OutlinedButton(
-            onPressed: () {},
+            onPressed: () => Navigator.of(context).maybePop(),
             child: const Text('Revenir à la connexion'),
           ),
         ],

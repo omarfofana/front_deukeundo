@@ -32,6 +32,16 @@ class AnnonceDemo {
   final bool favori;
 
   int get coutTotal => prix + charges;
+
+  /// Identifiant stable de l'annonce dans les données de démonstration.
+  String get cle => '$titre|$quartier';
+
+  /// Libellé court : « Chambre meublée · Sacré-Cœur 3 ».
+  String get libelleCourt {
+    final List<String> mots = titre.split(' ');
+    final String debut = mots.length > 2 ? mots.take(2).join(' ') : titre;
+    return '$debut · $quartier';
+  }
 }
 
 class ConversationDemo {
@@ -48,6 +58,20 @@ class ConversationDemo {
   final String dernierMessage;
   final String heure;
   final int nonLus;
+
+  ConversationDemo copyWith({
+    String? dernierMessage,
+    String? heure,
+    int? nonLus,
+  }) {
+    return ConversationDemo(
+      interlocuteur: interlocuteur,
+      annonce: annonce,
+      dernierMessage: dernierMessage ?? this.dernierMessage,
+      heure: heure ?? this.heure,
+      nonLus: nonLus ?? this.nonLus,
+    );
+  }
 }
 
 class MessageDemo {
@@ -76,6 +100,16 @@ class CandidatureDemo {
   final String date;
   final String statut;
   final bool exigencesAcceptees;
+
+  CandidatureDemo copyWith({String? statut}) {
+    return CandidatureDemo(
+      candidat: candidat,
+      annonce: annonce,
+      date: date,
+      statut: statut ?? this.statut,
+      exigencesAcceptees: exigencesAcceptees,
+    );
+  }
 }
 
 class AvisDemo {
@@ -94,6 +128,17 @@ class AvisDemo {
   final String date;
   final String commentaire;
   final String? reponse;
+
+  AvisDemo copyWith({String? reponse}) {
+    return AvisDemo(
+      auteur: auteur,
+      role: role,
+      note: note,
+      date: date,
+      commentaire: commentaire,
+      reponse: reponse ?? this.reponse,
+    );
+  }
 }
 
 abstract final class DonneesDemo {
@@ -203,7 +248,8 @@ abstract final class DonneesDemo {
       deMoi: true,
     ),
     MessageDemo(
-      contenu: 'Non, comptez 15 000 FCFA de charges en plus (eau, électricité).',
+      contenu:
+          'Non, comptez 15 000 FCFA de charges en plus (eau, électricité).',
       heure: '14:30',
       deMoi: false,
     ),

@@ -5,14 +5,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:front_deukeundo/data/etat_app.dart';
 import 'package:front_deukeundo/screens/accueil_screen.dart';
 import 'package:front_deukeundo/screens/administration_screen.dart';
+import 'package:front_deukeundo/screens/aide_screen.dart';
 import 'package:front_deukeundo/screens/avis_screen.dart';
 import 'package:front_deukeundo/screens/bienvenue_screen.dart';
 import 'package:front_deukeundo/screens/candidatures_screen.dart';
 import 'package:front_deukeundo/screens/cohabitation_screen.dart';
 import 'package:front_deukeundo/screens/connexion_screen.dart';
 import 'package:front_deukeundo/screens/conversation_screen.dart';
+import 'package:front_deukeundo/screens/coquille_screen.dart';
 import 'package:front_deukeundo/screens/detail_annonce_screen.dart';
 import 'package:front_deukeundo/screens/evaluation_screen.dart';
 import 'package:front_deukeundo/screens/favoris_screen.dart';
@@ -21,6 +24,7 @@ import 'package:front_deukeundo/screens/mes_annonces_screen.dart';
 import 'package:front_deukeundo/screens/messagerie_screen.dart';
 import 'package:front_deukeundo/screens/modifier_profil_screen.dart';
 import 'package:front_deukeundo/screens/mot_de_passe_oublie_screen.dart';
+import 'package:front_deukeundo/screens/notifications_screen.dart';
 import 'package:front_deukeundo/screens/postuler_screen.dart';
 import 'package:front_deukeundo/screens/profil_screen.dart';
 import 'package:front_deukeundo/screens/publier_annonce_screen.dart';
@@ -53,21 +57,31 @@ void main() {
     'evaluation': const EvaluationScreen(),
     'signalement': const SignalementScreen(),
     'administration': const AdministrationScreen(),
+    'coquille': const CoquilleScreen(),
+    'notifications': const NotificationsScreen(),
+    'aide': const AideScreen(),
   };
 
-  ecrans.forEach((String nom, Widget ecran) {
-    testWidgets('rendu $nom', (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(375, 812);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(0.52)),
-          child: MaterialApp(theme: AppTheme.light, home: ecran),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+  // Chaque écran est rendu deux fois : en invité, puis connecté.
+  for (final bool connecte in <bool>[false, true]) {
+    ecrans.forEach((String nom, Widget ecran) {
+      testWidgets('rendu $nom${connecte ? ' (connecté)' : ''}', (
+        WidgetTester tester,
+      ) async {
+        EtatApp.instance.reinitialiser();
+        if (connecte) EtatApp.instance.connecter();
+        tester.view.physicalSize = const Size(375, 812);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(0.52)),
+            child: MaterialApp(theme: AppTheme.light, home: ecran),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
     });
-  });
+  }
 }

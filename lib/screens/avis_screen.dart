@@ -1,29 +1,65 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/donnees_demo.dart';
+import '../data/etat_app.dart';
+import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/etoiles_note.dart';
+import 'signalement_screen.dart';
 
 /// Avis reçus par un utilisateur, avec répartition des notes.
 class AvisScreen extends StatelessWidget {
-  const AvisScreen({super.key});
+  const AvisScreen({super.key, this.nom});
+
+  /// Membre dont on consulte les avis ; `null` pour ses propres avis.
+  final String? nom;
+
+  bool get _mesAvis => nom == null;
+
+  Future<void> _repondre(BuildContext context, AvisDemo a) async {
+    final String? texte = await demanderTexte(
+      context,
+      titre: 'Répondre à ${a.auteur}',
+      indice: 'Votre réponse sera visible publiquement',
+      action: 'Publier',
+    );
+    if (texte == null || texte.isEmpty || !context.mounted) return;
+    EtatApp.instance.repondreAvis(a, texte);
+    afficherMessage(context, 'Réponse publiée');
+  }
+
+  void _signaler(BuildContext context, AvisDemo a) {
+    ouvrir<void>(
+      context,
+      SignalementScreen(type: 'Avis', cible: 'Avis de ${a.auteur}'),
+      plein: true,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: EtatApp.instance,
+      builder: (BuildContext context, _) => _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final List<AvisDemo> avis = EtatApp.instance.avis;
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: const Text('Avis')),
+      appBar: AppBar(title: Text(_mesAvis ? 'Mes avis' : 'Avis sur $nom')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: <Widget>[
           _resume(context),
           const SizedBox(height: 22),
           Text(
-            '${DonneesDemo.avis.length} avis publiés',
+            '${avis.length} avis publiés',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 14),
-          for (final AvisDemo a in DonneesDemo.avis) ...<Widget>[
+          for (final AvisDemo a in avis) ...<Widget>[
             _carte(context, a),
             const SizedBox(height: 12),
           ],
@@ -45,7 +81,7 @@ class AvisScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.bordure),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -57,7 +93,7 @@ class AvisScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 36,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
+                  color: AppColors.bleuNuit,
                   height: 1,
                 ),
               ),
@@ -90,8 +126,8 @@ class AvisScreen extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: part,
                               minHeight: 6,
-                              backgroundColor: AppColors.border,
-                              color: AppColors.amber,
+                              backgroundColor: AppColors.bordure,
+                              color: AppColors.jaune,
                             ),
                           ),
                         ),
@@ -112,7 +148,7 @@ class AvisScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.bordure),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,16 +176,13 @@ class AvisScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            avis.commentaire,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          Text(avis.commentaire, style: Theme.of(context).textTheme.bodyMedium),
           if (avis.reponse != null) ...<Widget>[
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.background,
+                color: AppColors.fond,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -160,7 +193,7 @@ class AvisScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.teal,
+                      color: AppColors.sarcelle,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -175,24 +208,46 @@ class AvisScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: <Widget>[
-              const Icon(
-                Icons.reply_rounded,
-                size: 15,
-                color: AppColors.textMuted,
-              ),
-              const SizedBox(width: 6),
-              Text('Répondre', style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(width: 18),
-              const Icon(
+              if (_mesAvis && avis.reponse == null) ...<Widget>[
+                _lien(
+                  context,
+                  Icons.reply_rounded,
+                  'Répondre',
+                  () => _repondre(context, avis),
+                ),
+                const SizedBox(width: 18),
+              ],
+              _lien(
+                context,
                 Icons.flag_outlined,
-                size: 15,
-                color: AppColors.textMuted,
+                'Signaler',
+                () => _signaler(context, avis),
               ),
-              const SizedBox(width: 6),
-              Text('Signaler', style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _lien(
+    BuildContext context,
+    IconData icone,
+    String libelle,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Icon(icone, size: 15, color: AppColors.texteEstompe),
+            const SizedBox(width: 6),
+            Text(libelle, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
       ),
     );
   }

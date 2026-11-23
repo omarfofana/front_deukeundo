@@ -10,7 +10,10 @@ class EtatVide extends StatelessWidget {
     required this.titre,
     required this.message,
     this.actionLibelle,
+    this.onAction,
   });
+
+  final VoidCallback? onAction;
 
   final IconData icone;
   final String titre;
@@ -25,29 +28,49 @@ class EtatVide extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            // Trois cercles concentriques, du plus pâle au plus franc.
             Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
-                color: AppColors.tealLight,
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                color: AppColors.sarcelleVoile.withValues(alpha: 0.5),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icone, size: 32, color: AppColors.teal),
+              alignment: Alignment.center,
+              child: Container(
+                width: 84,
+                height: 84,
+                decoration: const BoxDecoration(
+                  color: AppColors.sarcelleVoile,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    shape: BoxShape.circle,
+                    boxShadow: AppOmbres.douce,
+                  ),
+                  child: Icon(icone, size: 24, color: AppColors.sarcelle),
+                ),
+              ),
             ),
-            const SizedBox(height: 16),
-            Text(titre, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 6),
+            const SizedBox(height: 22),
+            Text(titre, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (actionLibelle != null) ...<Widget>[
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               SizedBox(
-                width: 220,
+                width: 230,
                 child: FilledButton(
-                  onPressed: () {},
+                  onPressed: onAction,
                   child: Text(actionLibelle!),
                 ),
               ),

@@ -1,16 +1,59 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/etat_app.dart';
+import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/badge_statut.dart';
+import '../widgets/etat_vide.dart';
 import '../widgets/titre_section.dart';
 
 /// Console de modération de l'administrateur.
-class AdministrationScreen extends StatelessWidget {
+class AdministrationScreen extends StatefulWidget {
   const AdministrationScreen({super.key});
 
   @override
+  State<AdministrationScreen> createState() => _AdministrationScreenState();
+}
+
+class _AdministrationScreenState extends State<AdministrationScreen> {
+  /// Statut de chaque compte récent : Actif, Signalé ou Suspendu.
+  final Map<String, String> _comptes = <String, String>{
+    'Awa Diallo': 'Actif',
+    'Cheikh Ba': 'Actif',
+    'Ndèye Fall': 'Signalé',
+  };
+
+  static const Map<String, String> _roles = <String, String>{
+    'Awa Diallo': 'Colocataire',
+    'Cheikh Ba': 'Propriétaire',
+    'Ndèye Fall': 'Colocataire',
+  };
+
+  void _traiter(SignalementEnAttente s, {required bool masquer}) {
+    EtatApp.instance.traiterSignalement(s);
+    afficherMessage(
+      context,
+      masquer ? '« ${s.cible} » a été masqué.' : 'Signalement ignoré',
+    );
+  }
+
+  void _changerStatut(String nom, String statut) {
+    setState(() => _comptes[nom] = statut);
+    afficherMessage(context, '$nom : compte ${statut.toLowerCase()}');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: EtatApp.instance,
+      builder: (BuildContext context, _) => _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final List<SignalementEnAttente> signalements =
+        EtatApp.instance.signalements;
     return Scaffold(
       appBar: AppBar(title: const Text('Administration')),
       body: ListView(
@@ -18,46 +61,62 @@ class AdministrationScreen extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              _tuile(context, '1 248', 'Annonces', Icons.description_outlined),
+              _tuile(
+                context,
+                '${1244 + EtatApp.instance.annonces.length}',
+                'Annonces',
+                Icons.description_outlined,
+              ),
               const SizedBox(width: 10),
-              _tuile(context, '860', 'Utilisateurs', Icons.people_outline_rounded),
+              _tuile(
+                context,
+                '860',
+                'Utilisateurs',
+                Icons.people_outline_rounded,
+              ),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: <Widget>[
-              _tuile(context, '7', 'Signalements', Icons.flag_outlined),
+              _tuile(
+                context,
+                '${signalements.length}',
+                'Signalements',
+                Icons.flag_outlined,
+              ),
               const SizedBox(width: 10),
-              _tuile(context, '14', 'Avis à vérifier', Icons.star_outline_rounded),
+              _tuile(
+                context,
+                '14',
+                'Avis à vérifier',
+                Icons.star_outline_rounded,
+              ),
             ],
           ),
           const SizedBox(height: 26),
-          const TitreSection(
-            titre: 'Signalements en attente',
-            action: 'Tout voir',
-          ),
+          const TitreSection(titre: 'Signalements en attente'),
           const SizedBox(height: 12),
-          _signalement(
-            context,
-            'Annonce',
-            'Studio partagé · Mermoz',
-            'Demande d’argent avant visite',
-            'Il y a 2 h',
-          ),
-          const SizedBox(height: 10),
-          _signalement(
-            context,
-            'Avis',
-            'Avis sur Ibrahima N.',
-            'Propos déplacés',
-            'Hier',
-          ),
-          const SizedBox(height: 26),
-          const TitreSection(titre: 'Derniers comptes créés', action: 'Gérer'),
+          if (signalements.isEmpty)
+            const EtatVide(
+              icone: Icons.verified_user_outlined,
+              titre: 'Rien à modérer',
+              message: 'Tous les signalements ont été traités.',
+            ),
+          for (final SignalementEnAttente s in signalements) ...<Widget>[
+            _signalement(context, s),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 16),
+          const TitreSection(titre: 'Derniers comptes créés'),
           const SizedBox(height: 12),
-          _utilisateur(context, 'Awa Diallo', 'Colocataire', 'Actif'),
-          _utilisateur(context, 'Cheikh Ba', 'Propriétaire', 'Actif'),
-          _utilisateur(context, 'Ndèye Fall', 'Colocataire', 'Signalé'),
+          for (final MapEntry<String, String> compte in _comptes.entries)
+            _utilisateur(
+              context,
+              compte.key,
+              _roles[compte.key] ?? 'Membre',
+              compte.value,
+            ),
         ],
       ),
     );
@@ -75,19 +134,19 @@ class AdministrationScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: AppColors.bordure),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(icone, size: 20, color: AppColors.teal),
+            Icon(icone, size: 20, color: AppColors.sarcelle),
             const SizedBox(height: 12),
             Text(
               valeur,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.navy,
+                color: AppColors.bleuNuit,
               ),
             ),
             Text(libelle, style: Theme.of(context).textTheme.bodySmall),
@@ -97,19 +156,17 @@ class AdministrationScreen extends StatelessWidget {
     );
   }
 
-  Widget _signalement(
-    BuildContext context,
-    String type,
-    String cible,
-    String motif,
-    String quand,
-  ) {
+  Widget _signalement(BuildContext context, SignalementEnAttente s) {
+    final String type = s.type;
+    final String cible = s.cible;
+    final String motif = s.motif;
+    final String quand = s.quand;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.bordure),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,7 +189,7 @@ class AdministrationScreen extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () => _traiter(s, masquer: false),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(40),
                   ),
@@ -142,7 +199,7 @@ class AdministrationScreen extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  onPressed: () {},
+                  onPressed: () => _traiter(s, masquer: true),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(40),
                     backgroundColor: AppColors.danger,
@@ -166,7 +223,7 @@ class AdministrationScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+        border: Border(bottom: BorderSide(color: AppColors.bordure)),
       ),
       child: Row(
         children: <Widget>[
@@ -183,10 +240,33 @@ class AdministrationScreen extends StatelessWidget {
           ),
           BadgeStatut(
             texte: statut,
-            ton: statut == 'Actif' ? TonBadge.succes : TonBadge.danger,
+            ton: switch (statut) {
+              'Actif' => TonBadge.succes,
+              'Suspendu' => TonBadge.neutre,
+              _ => TonBadge.danger,
+            },
           ),
-          const SizedBox(width: 8),
-          const Icon(Icons.more_vert_rounded, size: 18, color: AppColors.textMuted),
+          PopupMenuButton<String>(
+            tooltip: 'Gérer le compte',
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              size: 18,
+              color: AppColors.texteEstompe,
+            ),
+            onSelected: (String v) => _changerStatut(nom, v),
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+              if (statut != 'Actif')
+                const PopupMenuItem<String>(
+                  value: 'Actif',
+                  child: Text('Réactiver'),
+                ),
+              if (statut != 'Suspendu')
+                const PopupMenuItem<String>(
+                  value: 'Suspendu',
+                  child: Text('Suspendre'),
+                ),
+            ],
+          ),
         ],
       ),
     );

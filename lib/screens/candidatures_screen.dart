@@ -1,25 +1,75 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/donnees_demo.dart';
+import '../data/etat_app.dart';
+import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/badge_statut.dart';
+import '../widgets/etat_vide.dart';
+import 'conversation_screen.dart';
 
 /// Candidatures : celles reçues (propriétaire) et celles envoyées (colocataire).
 class CandidaturesScreen extends StatelessWidget {
-  const CandidaturesScreen({super.key});
+  const CandidaturesScreen({super.key, this.ongletInitial = 0});
+
+  /// 0 : reçues, 1 : envoyées.
+  final int ongletInitial;
+
+  Future<void> _decider(
+    BuildContext context,
+    CandidatureDemo c, {
+    required bool accepter,
+  }) async {
+    if (!accepter) {
+      final bool ok = await confirmer(
+        context,
+        titre: 'Refuser la candidature ?',
+        message:
+            '${c.candidat} sera prévenu(e) que sa candidature n’a pas '
+            'été retenue.',
+        action: 'Refuser',
+        dangereux: true,
+      );
+      if (!ok || !context.mounted) return;
+    }
+    EtatApp.instance.deciderCandidature(c, accepter: accepter);
+    afficherMessage(
+      context,
+      accepter
+          ? 'Candidature de ${c.candidat} acceptée. Son numéro est désormais '
+                'visible.'
+          : 'Candidature refusée',
+    );
+  }
+
+  void _ecrire(BuildContext context, String nom, String sujet) {
+    final ConversationDemo conv = EtatApp.instance.conversationAvecPersonne(
+      nom,
+      sujet: sujet,
+    );
+    ouvrir<void>(context, ConversationScreen(conversation: conv));
+  }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: EtatApp.instance,
+      builder: (BuildContext context, _) => _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: ongletInitial,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Candidatures'),
           bottom: const TabBar(
-            labelColor: AppColors.navy,
-            unselectedLabelColor: AppColors.textMuted,
-            indicatorColor: AppColors.teal,
+            labelColor: AppColors.bleuNuit,
+            unselectedLabelColor: AppColors.texteEstompe,
+            indicatorColor: AppColors.sarcelle,
             indicatorSize: TabBarIndicatorSize.tab,
             labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             tabs: <Widget>[
@@ -36,10 +86,18 @@ class CandidaturesScreen extends StatelessWidget {
   }
 
   Widget _recues(BuildContext context) {
+    final List<CandidatureDemo> recues = EtatApp.instance.candidaturesRecues;
+    if (recues.isEmpty) {
+      return const EtatVide(
+        icone: Icons.inbox_outlined,
+        titre: 'Aucune candidature reçue',
+        message: 'Les candidatures à vos annonces apparaîtront ici.',
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
       children: <Widget>[
-        for (final CandidatureDemo c in DonneesDemo.candidatures) ...<Widget>[
+        for (final CandidatureDemo c in recues) ...<Widget>[
           _carteRecue(context, c),
           const SizedBox(height: 12),
         ],
@@ -53,7 +111,7 @@ class CandidaturesScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.bordure),
       ),
       child: Column(
         children: <Widget>[
@@ -80,6 +138,16 @@ class CandidaturesScreen extends StatelessWidget {
                 ),
               ),
               BadgeStatut.depuisStatut(c.statut),
+              IconButton(
+                tooltip: 'Écrire à ${c.candidat}',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _ecrire(context, c.candidat, c.annonce),
+                icon: const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 18,
+                  color: AppColors.texteEstompe,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -91,7 +159,7 @@ class CandidaturesScreen extends StatelessWidget {
                     : Icons.error_outline_rounded,
                 size: 15,
                 color: c.exigencesAcceptees
-                    ? AppColors.success
+                    ? AppColors.succes
                     : AppColors.danger,
               ),
               const SizedBox(width: 6),
@@ -112,7 +180,7 @@ class CandidaturesScreen extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () {},
+                    onPressed: () => _decider(context, c, accepter: false),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(42),
                       foregroundColor: AppColors.danger,
@@ -123,7 +191,9 @@ class CandidaturesScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () {},
+                    onPressed: c.exigencesAcceptees
+                        ? () => _decider(context, c, accepter: true)
+                        : null,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(42),
                     ),
@@ -139,23 +209,37 @@ class CandidaturesScreen extends StatelessWidget {
   }
 
   Widget _envoyees(BuildContext context) {
-    const List<(String, String, String)> envoyees = <(String, String, String)>[
-      ('Chambre meublée · Sacré-Cœur 3', '12 novembre 2026', 'En attente'),
-      ('Studio partagé · Mermoz', '5 novembre 2026', 'Acceptée'),
-      ('Grande chambre · Ouakam', '28 octobre 2026', 'Refusée'),
-    ];
+    final List<CandidatureEnvoyee> envoyees =
+        EtatApp.instance.candidaturesEnvoyees;
+    if (envoyees.isEmpty) {
+      return EtatVide(
+        icone: Icons.send_outlined,
+        titre: 'Aucune candidature envoyée',
+        message: 'Postulez depuis une annonce qui vous plaît.',
+        actionLibelle: 'Voir les annonces',
+        onAction: () {
+          EtatApp.instance.ouvrirRecherche();
+          Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
+        },
+      );
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
       children: <Widget>[
-        for (final (String titre, String date, String statut) in envoyees)
+        for (final CandidatureEnvoyee(
+              annonce: String titre,
+              date: String date,
+              statut: String statut,
+            )
+            in envoyees)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.bordure),
             ),
             child: Row(
               children: <Widget>[
@@ -169,7 +253,9 @@ class CandidaturesScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Envoyée le $date',
+                        date == 'Aujourd’hui'
+                            ? 'Envoyée aujourd’hui'
+                            : 'Envoyée le $date',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],

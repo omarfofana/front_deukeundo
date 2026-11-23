@@ -1,13 +1,90 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/donnees_demo.dart';
+import '../data/etat_app.dart';
+import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/champ_texte.dart';
 
 /// Laisser un avis sur un colocataire ou un propriétaire après cohabitation.
-class EvaluationScreen extends StatelessWidget {
-  const EvaluationScreen({super.key});
+class EvaluationScreen extends StatefulWidget {
+  const EvaluationScreen({super.key, this.nom = 'Moussa Faye'});
+
+  /// Personne évaluée.
+  final String nom;
+
+  @override
+  State<EvaluationScreen> createState() => _EvaluationScreenState();
+}
+
+class _EvaluationScreenState extends State<EvaluationScreen> {
+  static const List<String> _libellesNote = <String>[
+    'Touchez les étoiles',
+    'Très décevant',
+    'Décevant',
+    'Correct',
+    'Très bien',
+    'Excellent',
+  ];
+
+  final TextEditingController _commentaire = TextEditingController();
+  int _note = 0;
+  final Map<String, int> _criteres = <String, int>{};
+  String? _erreur;
+
+  @override
+  void dispose() {
+    _commentaire.dispose();
+    super.dispose();
+  }
+
+  void _publier() {
+    if (_note == 0) {
+      afficherMessage(context, 'Choisissez une note globale.');
+      return;
+    }
+    if (_commentaire.text.trim().length < 10) {
+      setState(() => _erreur = 'Décrivez votre expérience en quelques mots.');
+      return;
+    }
+    EtatApp.instance.publierEvaluation(widget.nom);
+    afficherMessage(
+      context,
+      'Merci ! Votre avis sur ${widget.nom} est publié.',
+    );
+    Navigator.of(context).maybePop();
+  }
+
+  Widget _etoiles({
+    required int valeur,
+    required double taille,
+    required ValueChanged<int> onChanged,
+    double espace = 4,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int i = 1; i <= 5; i++)
+          Semantics(
+            button: true,
+            label: '$i étoile${i > 1 ? 's' : ''}',
+            child: GestureDetector(
+              onTap: () => onChanged(i),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: espace),
+                child: Icon(
+                  i <= valeur ? Icons.star_rounded : Icons.star_outline_rounded,
+                  size: taille,
+                  color: AppColors.jaune,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,10 +100,10 @@ class EvaluationScreen extends StatelessWidget {
           Center(
             child: Column(
               children: <Widget>[
-                const AvatarUtilisateur(nom: 'Moussa Faye', taille: 68),
+                AvatarUtilisateur(nom: widget.nom, taille: 68),
                 const SizedBox(height: 12),
                 Text(
-                  'Moussa Faye',
+                  widget.nom,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 4),
@@ -46,24 +123,18 @@ class EvaluationScreen extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    for (int i = 1; i <= 5; i++)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Icon(
-                          i <= 4
-                              ? Icons.star_rounded
-                              : Icons.star_outline_rounded,
-                          size: 38,
-                          color: AppColors.amber,
-                        ),
-                      ),
-                  ],
+                _etoiles(
+                  valeur: _note,
+                  taille: 38,
+                  onChanged: (int v) => setState(() => _note = v),
                 ),
                 const SizedBox(height: 6),
-                Text('4 sur 5', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  _note == 0
+                      ? _libellesNote[0]
+                      : '$_note sur 5 · ${_libellesNote[_note]}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -83,30 +154,24 @@ class EvaluationScreen extends StatelessWidget {
                       critere,
                       style: const TextStyle(
                         fontSize: 14,
-                        color: AppColors.textPrimary,
+                        color: AppColors.texte,
                       ),
                     ),
                   ),
-                  Row(
-                    children: <Widget>[
-                      for (int i = 1; i <= 5; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 3),
-                          child: Icon(
-                            i <= 4
-                                ? Icons.star_rounded
-                                : Icons.star_outline_rounded,
-                            size: 20,
-                            color: AppColors.amber,
-                          ),
-                        ),
-                    ],
+                  _etoiles(
+                    valeur: _criteres[critere] ?? _note,
+                    taille: 20,
+                    espace: 1.5,
+                    onChanged: (int v) =>
+                        setState(() => _criteres[critere] = v),
                   ),
                 ],
               ),
             ),
           const SizedBox(height: 10),
-          const ChampTexte(
+          ChampTexte(
+            controleur: _commentaire,
+            erreur: _erreur,
             libelle: 'Commentaire',
             placeholder:
                 'Décrivez votre expérience : respect des règles, communication, '
@@ -118,7 +183,7 @@ class EvaluationScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppColors.fond,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -127,7 +192,7 @@ class EvaluationScreen extends StatelessWidget {
                 const Icon(
                   Icons.info_outline_rounded,
                   size: 18,
-                  color: AppColors.textMuted,
+                  color: AppColors.texteEstompe,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -142,7 +207,7 @@ class EvaluationScreen extends StatelessWidget {
           ),
           const SizedBox(height: 26),
           FilledButton(
-            onPressed: () {},
+            onPressed: _publier,
             child: const Text('Publier mon avis'),
           ),
         ],

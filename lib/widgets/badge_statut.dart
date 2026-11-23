@@ -4,9 +4,14 @@ import '../theme/app_colors.dart';
 
 enum TonBadge { neutre, succes, attente, danger }
 
-/// Petite pastille de statut (candidature, annonce, signalement…).
+/// Petite pastille de statut (candidature, annonce, signalement…), avec un
+/// point de couleur devant le libellé.
 class BadgeStatut extends StatelessWidget {
-  const BadgeStatut({super.key, required this.texte, this.ton = TonBadge.neutre});
+  const BadgeStatut({
+    super.key,
+    required this.texte,
+    this.ton = TonBadge.neutre,
+  });
 
   final String texte;
   final TonBadge ton;
@@ -21,29 +26,54 @@ class BadgeStatut extends StatelessWidget {
     return BadgeStatut(texte: statut, ton: ton);
   }
 
-  (Color, Color) get _couleurs => switch (ton) {
-    TonBadge.succes => (const Color(0xFFE6F4EC), AppColors.success),
-    TonBadge.attente => (AppColors.amberLight, const Color(0xFFB4772A)),
-    TonBadge.danger => (const Color(0xFFFBEAE8), AppColors.danger),
-    TonBadge.neutre => (AppColors.tealLight, AppColors.teal),
+  /// (fond, point, texte)
+  (Color, Color, Color) get _couleurs => switch (ton) {
+    TonBadge.succes => (
+      AppColors.sarcelleVoile,
+      AppColors.sarcelle,
+      AppColors.sarcelleProfond,
+    ),
+    TonBadge.attente => (AppColors.jauneVoile, AppColors.jaune, AppColors.or),
+    TonBadge.danger => (
+      AppColors.orangeVoile,
+      AppColors.orange,
+      Color(0xFFD9512A),
+    ),
+    TonBadge.neutre => (
+      AppColors.fondRetrait,
+      AppColors.texteEstompe,
+      AppColors.texteDoux,
+    ),
   };
 
   @override
   Widget build(BuildContext context) {
-    final (Color fond, Color texteCouleur) = _couleurs;
+    final (Color fond, Color point, Color texteCouleur) = _couleurs;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
       decoration: BoxDecoration(
         color: fond,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        texte,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: texteCouleur,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: point, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            texte,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: texteCouleur,
+              letterSpacing: 0.1,
+            ),
+          ),
+        ],
       ),
     );
   }

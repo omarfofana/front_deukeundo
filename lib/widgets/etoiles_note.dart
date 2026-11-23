@@ -30,7 +30,7 @@ class EtoilesNote extends StatelessWidget {
                       ? Icons.star_half_rounded
                       : Icons.star_outline_rounded),
             size: taille,
-            color: AppColors.amber,
+            color: AppColors.jaune,
           ),
         if (afficherValeur) ...<Widget>[
           const SizedBox(width: 6),
@@ -39,7 +39,7 @@ class EtoilesNote extends StatelessWidget {
             style: TextStyle(
               fontSize: taille - 3,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: AppColors.texte,
             ),
           ),
         ],
@@ -47,7 +47,10 @@ class EtoilesNote extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             '($nombreAvis avis)',
-            style: TextStyle(fontSize: taille - 4, color: AppColors.textMuted),
+            style: TextStyle(
+              fontSize: taille - 4,
+              color: AppColors.texteEstompe,
+            ),
           ),
         ],
       ],

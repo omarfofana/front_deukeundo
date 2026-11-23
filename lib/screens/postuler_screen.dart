@@ -1,32 +1,91 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/donnees_demo.dart';
+import '../data/etat_app.dart';
+import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/champ_texte.dart';
 import '../widgets/format.dart';
 import '../widgets/photo_placeholder.dart';
 
 /// Envoi d'une candidature : acceptation des règles obligatoires + message.
-class PostulerScreen extends StatelessWidget {
-  const PostulerScreen({super.key});
+class PostulerScreen extends StatefulWidget {
+  const PostulerScreen({super.key, this.annonce});
+
+  final AnnonceDemo? annonce;
+
+  @override
+  State<PostulerScreen> createState() => _PostulerScreenState();
+}
+
+class _PostulerScreenState extends State<PostulerScreen> {
+  final TextEditingController _message = TextEditingController();
+  final TextEditingController _date = TextEditingController();
+  final Set<int> _acceptees = <int>{};
+  String? _erreurMessage;
+
+  AnnonceDemo get _annonce => widget.annonce ?? DonneesDemo.annonces.first;
+  List<RegleDeVie> get _regles => EtatApp.instance.regles;
+
+  bool get _obligatoiresAcceptees {
+    for (int i = 0; i < _regles.length; i++) {
+      if (_regles[i].obligatoire && !_acceptees.contains(i)) return false;
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _message.dispose();
+    _date.dispose();
+    super.dispose();
+  }
+
+  Future<void> _choisirDate() async {
+    final DateTime maintenant = DateTime.now();
+    final DateTime? d = await showDatePicker(
+      context: context,
+      initialDate: maintenant,
+      firstDate: DateTime(maintenant.year, maintenant.month, maintenant.day),
+      lastDate: DateTime(maintenant.year + 2),
+      cancelText: 'Annuler',
+      confirmText: 'Valider',
+    );
+    if (d != null) setState(() => _date.text = formatDate(d));
+  }
+
+  void _envoyer() {
+    if (_message.text.trim().length < 10) {
+      setState(
+        () => _erreurMessage =
+            'Présentez-vous en quelques mots (10 caractères '
+            'minimum).',
+      );
+      return;
+    }
+    EtatApp.instance.postuler(_annonce);
+    afficherMessage(
+      context,
+      'Candidature envoyée à ${_annonce.auteur}. Vous serez prévenu de sa '
+      'réponse.',
+    );
+    Navigator.of(context).maybePop();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final AnnonceDemo annonce = DonneesDemo.annonces.first;
+    final AnnonceDemo annonce = _annonce;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('Postuler'),
-      ),
+      appBar: AppBar(title: const Text('Postuler')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: <Widget>[
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppColors.fond,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -70,7 +129,7 @@ class PostulerScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
-          for (int i = 0; i < DonneesDemo.reglesDeVie.length; i++)
+          for (int i = 0; i < _regles.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Row(
@@ -80,8 +139,14 @@ class PostulerScreen extends StatelessWidget {
                     width: 24,
                     height: 24,
                     child: Checkbox(
-                      value: i < 3,
-                      onChanged: (_) {},
+                      value: _acceptees.contains(i),
+                      onChanged: (bool? v) => setState(() {
+                        if (v ?? false) {
+                          _acceptees.add(i);
+                        } else {
+                          _acceptees.remove(i);
+                        }
+                      }),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),
@@ -95,13 +160,13 @@ class PostulerScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            DonneesDemo.reglesDeVie[i],
+                            _regles[i].titre,
                             style: const TextStyle(
                               fontSize: 14,
-                              color: AppColors.textPrimary,
+                              color: AppColors.texte,
                             ),
                           ),
-                          if (i < 3)
+                          if (_regles[i].obligatoire)
                             Text(
                               'Obligatoire',
                               style: Theme.of(context).textTheme.bodySmall,
@@ -114,24 +179,29 @@ class PostulerScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 18),
-          const ChampTexte(
+          ChampTexte(
             libelle: 'Message de présentation',
             placeholder:
                 'Présentez-vous en quelques lignes : activité, rythme de vie, '
                 'date d’entrée souhaitée…',
             lignes: 6,
+            controleur: _message,
+            erreur: _erreurMessage,
           ),
           const SizedBox(height: 18),
-          const ChampTexte(
+          ChampTexte(
             libelle: 'Date d’entrée souhaitée',
-            placeholder: '1er décembre 2026',
+            placeholder: 'Choisir une date',
             icone: Icons.calendar_today_outlined,
+            controleur: _date,
+            lectureSeule: true,
+            onTap: _choisirDate,
           ),
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.tealLight,
+              color: AppColors.sarcelleVoile,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -140,7 +210,7 @@ class PostulerScreen extends StatelessWidget {
                 const Icon(
                   Icons.visibility_outlined,
                   size: 18,
-                  color: AppColors.teal,
+                  color: AppColors.sarcelle,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -155,8 +225,17 @@ class PostulerScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
+          if (!_obligatoiresAcceptees)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'Cochez les règles obligatoires pour envoyer votre candidature.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           FilledButton(
-            onPressed: () {},
+            onPressed: _obligatoiresAcceptees ? _envoyer : null,
             child: const Text('Envoyer ma candidature'),
           ),
         ],
