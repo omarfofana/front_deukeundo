@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/auth_repository.dart';
 import '../data/etat_app.dart';
 import '../navigation.dart';
 import '../theme/app_colors.dart';
@@ -30,6 +32,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
 
   bool _proprietaire = false;
   bool _conditions = false;
+  bool _enCours = false;
   final Map<String, String> _erreurs = <String, String>{};
 
   @override
@@ -47,7 +50,8 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
     super.dispose();
   }
 
-  void _creerCompte() {
+  Future<void> _creerCompte() async {
+    if (_enCours) return;
     final String email = _email.text.trim();
     final Map<String, String> erreurs = <String, String>{
       if (_prenom.text.trim().isEmpty) 'prenom': 'Obligatoire',
@@ -70,15 +74,31 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
       afficherMessage(context, 'Acceptez les conditions d’utilisation.');
       return;
     }
-    EtatApp.instance.inscrire(
-      Profil(
-        prenom: _prenom.text.trim(),
-        nom: _nom.text.trim(),
-        email: email,
-        telephone: _telephone.text.trim(),
-        role: _proprietaire ? 'Propriétaire' : 'Colocataire',
-      ),
+    final Profil profil = Profil(
+      prenom: _prenom.text.trim(),
+      nom: _nom.text.trim(),
+      email: email,
+      telephone: _telephone.text.trim(),
+      role: _proprietaire ? 'Propriétaire' : 'Colocataire',
     );
+
+    final AuthRepository? auth = EtatApp.instance.auth;
+    if (auth != null) {
+      setState(() => _enCours = true);
+      try {
+        // Création réelle du compte via Firebase Auth.
+        await auth.signUp(email, _motDePasse.text, profil.nomComplet);
+      } on FirebaseAuthException catch (e) {
+        if (mounted) {
+          setState(() => _enCours = false);
+          afficherMessage(context, messageErreurAuth(e));
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _enCours = false);
+    }
+    EtatApp.instance.inscrire(profil);
     _terminer();
   }
 
@@ -228,8 +248,14 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: _creerCompte,
-            child: const Text('Créer mon compte'),
+            onPressed: _enCours ? null : _creerCompte,
+            child: _enCours
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Créer mon compte'),
           ),
           const SizedBox(height: 16),
           Wrap(

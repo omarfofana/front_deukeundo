@@ -1,5 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/auth_repository.dart';
+import '../data/etat_app.dart';
 import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/champ_texte.dart';
@@ -15,6 +18,7 @@ class MotDePasseOublieScreen extends StatefulWidget {
 class _MotDePasseOublieScreenState extends State<MotDePasseOublieScreen> {
   final TextEditingController _email = TextEditingController();
   String? _erreur;
+  bool _enCours = false;
 
   @override
   void dispose() {
@@ -22,11 +26,28 @@ class _MotDePasseOublieScreenState extends State<MotDePasseOublieScreen> {
     super.dispose();
   }
 
-  void _envoyer() {
+  Future<void> _envoyer() async {
+    if (_enCours) return;
     final String email = _email.text.trim();
     if (!email.contains('@') || !email.contains('.')) {
       setState(() => _erreur = 'Saisissez une adresse e-mail valide.');
       return;
+    }
+    setState(() => _erreur = null);
+    final AuthRepository? auth = EtatApp.instance.auth;
+    if (auth != null) {
+      setState(() => _enCours = true);
+      try {
+        await auth.sendPasswordReset(email);
+      } on FirebaseAuthException catch (e) {
+        if (mounted) {
+          setState(() => _enCours = false);
+          afficherMessage(context, messageErreurAuth(e));
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _enCours = false);
     }
     afficherMessage(context, 'Lien de réinitialisation envoyé à $email');
     Navigator.of(context).maybePop();
@@ -78,8 +99,14 @@ class _MotDePasseOublieScreenState extends State<MotDePasseOublieScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: _envoyer,
-            child: const Text('Envoyer le lien'),
+            onPressed: _enCours ? null : _envoyer,
+            child: _enCours
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Envoyer le lien'),
           ),
           const SizedBox(height: 14),
           OutlinedButton(

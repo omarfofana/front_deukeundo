@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/auth_repository.dart';
 import '../data/etat_app.dart';
 import '../navigation.dart';
 import '../theme/app_colors.dart';
@@ -96,12 +98,23 @@ class _ModifierProfilScreenState extends State<ModifierProfilScreen> {
       masquer: true,
     );
     if (!mounted || nouveau == null || nouveau.isEmpty) return;
-    afficherMessage(
-      context,
-      nouveau.length < 8
-          ? 'Le mot de passe doit contenir au moins 8 caractères.'
-          : 'Mot de passe modifié',
-    );
+    if (nouveau.length < 8) {
+      afficherMessage(
+        context,
+        'Le mot de passe doit contenir au moins 8 caractères.',
+      );
+      return;
+    }
+    final AuthRepository? auth = EtatApp.instance.auth;
+    if (auth != null) {
+      try {
+        await auth.updatePassword(nouveau);
+      } on FirebaseAuthException catch (e) {
+        if (mounted) afficherMessage(context, messageErreurAuth(e));
+        return;
+      }
+    }
+    if (mounted) afficherMessage(context, 'Mot de passe modifié');
   }
 
   Future<void> _supprimerCompte() async {
@@ -115,7 +128,14 @@ class _ModifierProfilScreenState extends State<ModifierProfilScreen> {
       dangereux: true,
     );
     if (!ok || !mounted) return;
-    EtatApp.instance.deconnecter();
+    try {
+      await EtatApp.instance.supprimerCompte();
+    } on FirebaseAuthException catch (e) {
+      if (mounted) afficherMessage(context, messageErreurAuth(e));
+      return;
+    }
+    if (!mounted) return;
+    afficherMessage(context, 'Compte supprimé');
     remplacerTout(context, const BienvenueScreen());
   }
 
@@ -200,6 +220,9 @@ class _ModifierProfilScreenState extends State<ModifierProfilScreen> {
             clavier: TextInputType.emailAddress,
             controleur: _email,
             erreur: _erreurs['email'],
+            // L'e-mail est l'identifiant du compte Firebase : il ne se
+            // modifie pas depuis ce formulaire.
+            lectureSeule: EtatApp.instance.auth != null,
           ),
           const SizedBox(height: 18),
           ChampTexte(

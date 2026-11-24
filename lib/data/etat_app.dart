@@ -6,9 +6,14 @@
 /// `ListenableBuilder(listenable: EtatApp.instance, …)`.
 library;
 
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'auth_repository.dart';
 import 'donnees_demo.dart';
+import 'profil_repository.dart';
 
 /// Annonce publiée par l'utilisateur connecté, avec son statut.
 class MonAnnonce {
@@ -158,6 +163,77 @@ class EtatApp extends ChangeNotifier {
   String get nomAffiche => _profil?.nomComplet ?? 'Invité';
   String get prenomAffiche => _profil?.prenom ?? 'à vous';
 
+  /// Authentification Firebase. Elle est branchée par `main()` ; elle reste
+  /// nulle dans les tests, où la session est simulée.
+  AuthRepository? auth;
+
+  /// Profils Firestore, branchés par `main()` comme [auth].
+  ProfilRepository? profils;
+
+  /// Charge la session de l'utilisateur Firebase connecté : le profil
+  /// Firestore s'il existe, sinon l'e-mail et le nom affiché du compte.
+  Future<void> chargerSessionFirebase() async {
+    final User? utilisateur = auth?.currentUser;
+    if (utilisateur == null) return;
+    Profil? enLigne;
+    try {
+      enLigne = await profils
+          ?.lire(utilisateur.uid)
+          .timeout(const Duration(seconds: 6));
+    } on Object catch (e) {
+      // Firestore indisponible (réseau, base non créée…) : on continue.
+      debugPrint('Profil Firestore non lu : $e');
+    }
+    if (enLigne != null) {
+      _profil = enLigne;
+      notifyListeners();
+      return;
+    }
+    ouvrirSession(
+      email: utilisateur.email ?? '',
+      nomComplet: utilisateur.displayName,
+    );
+    _sauverEnLigne();
+  }
+
+  /// Enregistre le profil courant dans Firestore, sans bloquer l'écran.
+  void _sauverEnLigne() {
+    final String? uid = auth?.currentUser?.uid;
+    final Profil? profil = _profil;
+    if (uid == null || profil == null || profils == null) return;
+    unawaited(
+      profils!.enregistrer(uid, profil).catchError((Object e) {
+        debugPrint('Profil Firestore non enregistré : $e');
+      }),
+    );
+  }
+
+  /// Supprime le compte Firebase et son profil Firestore, puis vide la
+  /// session. Lève une [FirebaseAuthException] si Firebase refuse
+  /// (connexion trop ancienne, réseau…) : la session reste alors ouverte.
+  Future<void> supprimerCompte() async {
+    final AuthRepository? a = auth;
+    final String? uid = a?.currentUser?.uid;
+    if (a != null && uid != null) {
+      final Profil? sauvegarde = _profil;
+      try {
+        await profils?.supprimer(uid);
+      } on Object catch (e) {
+        debugPrint('Profil Firestore non supprimé : $e');
+      }
+      try {
+        await a.deleteAccount();
+      } on FirebaseAuthException {
+        // Le compte existe toujours : on remet son profil en ligne.
+        _profil = sauvegarde;
+        _sauverEnLigne();
+        rethrow;
+      }
+    }
+    reinitialiser();
+    notifyListeners();
+  }
+
   void connecter({String? email}) {
     _profil = email == null || email.isEmpty
         ? _profilDemo
@@ -165,8 +241,26 @@ class EtatApp extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ouvre la session à partir de l'utilisateur Firebase (e-mail et nom
+  /// affiché « Prénom Nom »).
+  void ouvrirSession({required String email, String? nomComplet}) {
+    final List<String> morceaux = (nomComplet ?? '').trim().split(' ')
+      ..removeWhere((String m) => m.isEmpty);
+    // Sans nom affiché, on part de la partie avant « @ » de l'e-mail.
+    if (morceaux.isEmpty) morceaux.add(email.split('@').first);
+    _profil = Profil(
+      prenom: morceaux.first,
+      nom: morceaux.skip(1).join(' '),
+      email: email,
+      telephone: '',
+      role: 'Colocataire',
+    );
+    notifyListeners();
+  }
+
   void inscrire(Profil profil) {
     _profil = profil;
+    _sauverEnLigne();
     notifyListeners();
   }
 
@@ -176,12 +270,14 @@ class EtatApp extends ChangeNotifier {
   }
 
   void deconnecter() {
+    unawaited(auth?.signOut());
     reinitialiser();
     notifyListeners();
   }
 
   void mettreAJourProfil(Profil profil) {
     _profil = profil;
+    _sauverEnLigne();
     notifyListeners();
   }
 

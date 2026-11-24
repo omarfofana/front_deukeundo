@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// Règles de sécurité Firestore de Deukendo.
+// Déploiement : firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Profil d'un utilisateur : lisible et modifiable uniquement par
+    // le propriétaire du compte.
+    match /utilisateurs/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'prenom', 'nom', 'email', 'telephone', 'role', 'aPropos',
+             'nonFumeur', 'animaux', 'visiteurs', 'visible', 'misAJourLe'
+           ])
+        && request.resource.data.prenom is string
+        && request.resource.data.role in ['Colocataire', 'Propriétaire'];
+    }
+
+    // Tout le reste est fermé tant qu'il n'est pas explicitement ouvert.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

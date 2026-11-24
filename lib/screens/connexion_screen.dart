@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/auth_repository.dart';
 import '../data/etat_app.dart';
 import '../navigation.dart';
 import '../theme/app_colors.dart';
@@ -29,6 +31,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
   bool _masque = true;
   String? _erreurEmail;
   String? _erreurMotDePasse;
+  bool _enCours = false;
 
   @override
   void dispose() {
@@ -37,7 +40,8 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
     super.dispose();
   }
 
-  void _seConnecter() {
+  Future<void> _seConnecter() async {
+    if (_enCours) return;
     final String email = _email.text.trim();
     setState(() {
       _erreurEmail = email.contains('@') && email.contains('.')
@@ -48,8 +52,26 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
           : null;
     });
     if (_erreurEmail != null || _erreurMotDePasse != null) return;
-    EtatApp.instance.connecter(email: email);
-    _terminer();
+
+    final EtatApp etat = EtatApp.instance;
+    final AuthRepository? auth = etat.auth;
+    if (auth == null) {
+      // Sans Firebase (tests) : session simulée.
+      etat.connecter(email: email);
+      _terminer();
+      return;
+    }
+    setState(() => _enCours = true);
+    try {
+      // Connexion réelle via Firebase Auth.
+      await auth.signIn(email, _motDePasse.text);
+      await etat.chargerSessionFirebase();
+      if (mounted) _terminer();
+    } on FirebaseAuthException catch (e) {
+      if (mounted) afficherMessage(context, messageErreurAuth(e));
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
   }
 
   void _terminer() {
@@ -223,8 +245,16 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
                           boxShadow: AppOmbres.bouton,
                         ),
                         child: FilledButton(
-                          onPressed: _seConnecter,
-                          child: const Text('Se connecter'),
+                          onPressed: _enCours ? null : _seConnecter,
+                          child: _enCours
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Se connecter'),
                         ),
                       ),
                     ],

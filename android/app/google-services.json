@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "478625827387",
+    "project_id": "deukendo",
+    "storage_bucket": "deukendo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:478625827387:android:c944c37ddf76b937b86a1e",
+        "android_client_info": {
+          "package_name": "com.example.front_deukeundo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7jDtH5vGoOGWob59xGSJFFoAWCdyoJ1g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
