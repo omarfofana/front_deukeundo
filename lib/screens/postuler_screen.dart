@@ -77,7 +77,6 @@ class _PostulerScreenState extends State<PostulerScreen> {
     final AnnonceDemo annonce = _annonce;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(title: const Text('Postuler')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -90,10 +89,15 @@ class _PostulerScreenState extends State<PostulerScreen> {
             ),
             child: Row(
               children: <Widget>[
-                const SizedBox(
+                SizedBox(
                   width: 60,
                   height: 60,
-                  child: PhotoPlaceholder(hauteur: 60, rayon: 10),
+                  child: PhotoPlaceholder(
+                    hauteur: 60,
+                    rayon: 10,
+                    teinte: annonce.titre.length,
+                    image: annonce.photo(0),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -201,7 +205,7 @@ class _PostulerScreenState extends State<PostulerScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.sarcelleVoile,
+              color: AppColors.fondRetrait,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -210,7 +214,7 @@ class _PostulerScreenState extends State<PostulerScreen> {
                 const Icon(
                   Icons.visibility_outlined,
                   size: 18,
-                  color: AppColors.sarcelle,
+                  color: AppColors.bleuNuit,
                 ),
                 const SizedBox(width: 10),
                 Expanded(

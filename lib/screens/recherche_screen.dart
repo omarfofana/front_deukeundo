@@ -5,9 +5,12 @@ import '../data/etat_app.dart';
 import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/carte_annonce.dart';
+import '../widgets/en_tete.dart';
+import '../widgets/verre.dart';
 import '../widgets/etat_vide.dart';
 import '../widgets/format.dart';
 import 'detail_annonce_screen.dart';
+import '../widgets/animations.dart';
 
 /// Page de recherche avec filtres (ville, budget, type, date).
 class RechercheScreen extends StatefulWidget {
@@ -42,6 +45,16 @@ class _RechercheScreenState extends State<RechercheScreen> {
   String? _type;
   DateTime? _date;
   bool _prixCroissant = true;
+  bool _filtresOuverts = false;
+
+  /// Nombre de filtres avancés actifs (budget, type, date).
+  int get _nbAvances =>
+      (_budget != _budgetDefaut ? 1 : 0) +
+      (_type != null ? 1 : 0) +
+      (_date != null ? 1 : 0);
+
+  bool get _filtreActif =>
+      _nbAvances > 0 || _rapides.isNotEmpty || _requete.text.isNotEmpty;
 
   @override
   void initState() {
@@ -133,17 +146,22 @@ class _RechercheScreenState extends State<RechercheScreen> {
                   : b.coutTotal.compareTo(a.coutTotal),
             );
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Rechercher'),
+          extendBodyBehindAppBar: true,
+          appBar: EnTete(
+            titre: 'Rechercher',
+            retour: Navigator.of(context).canPop(),
             actions: <Widget>[
-              TextButton(
-                onPressed: _reinitialiser,
-                child: const Text('Réinitialiser'),
-              ),
-              const SizedBox(width: 8),
+              if (_filtreActif)
+                TextButton(
+                  onPressed: _reinitialiser,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.texteDoux,
+                  ),
+                  child: const Text('Réinitialiser'),
+                ),
             ],
           ),
-          body: ListView(
+          body: ListeVerre(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: <Widget>[
               TextField(
@@ -162,15 +180,11 @@ class _RechercheScreenState extends State<RechercheScreen> {
                         ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               _filtresRapidesBarre(),
-              const SizedBox(height: 22),
-              _budgetBloc(context),
-              const SizedBox(height: 22),
-              _typeLogement(context),
-              const SizedBox(height: 22),
-              _dateEntree(context),
-              const SizedBox(height: 24),
+              const SizedBox(height: 6),
+              _filtresAvances(context),
+              const SizedBox(height: 18),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -188,7 +202,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
                         const Icon(
                           Icons.swap_vert_rounded,
                           size: 18,
-                          color: AppColors.sarcelle,
+                          color: AppColors.texteDoux,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -197,8 +211,8 @@ class _RechercheScreenState extends State<RechercheScreen> {
                               : 'Prix décroissant',
                           style: const TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.sarcelle,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.texteDoux,
                           ),
                         ),
                       ],
@@ -215,13 +229,17 @@ class _RechercheScreenState extends State<RechercheScreen> {
                   actionLibelle: 'Réinitialiser',
                   onAction: _reinitialiser,
                 ),
-              for (final AnnonceDemo annonce in resultats) ...<Widget>[
-                CarteAnnonce(
-                  annonce: annonce,
-                  compacte: true,
-                  onTap: () => ouvrir<void>(
-                    context,
-                    DetailAnnonceScreen(annonce: annonce),
+              for (final (int i, AnnonceDemo annonce)
+                  in resultats.indexed) ...<Widget>[
+                Apparition(
+                  index: i,
+                  child: CarteAnnonce(
+                    annonce: annonce,
+                    compacte: true,
+                    onTap: () => ouvrir<void>(
+                      context,
+                      DetailAnnonceScreen(annonce: annonce),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -247,28 +265,99 @@ class _RechercheScreenState extends State<RechercheScreen> {
             onTap: () => setState(() {
               if (!_rapides.remove(filtre)) _rapides.add(filtre);
             }),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: actif ? AppColors.bleuNuit : AppColors.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: actif ? AppColors.bleuNuit : AppColors.bordure,
-                ),
-              ),
-              child: Text(
-                filtre,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: actif ? AppColors.creme : AppColors.texteDoux,
-                ),
-              ),
-            ),
+            child: _puce(filtre, actif),
           );
         },
       ),
+    );
+  }
+
+  /// Puce de filtre : grise au repos, marine quand elle est active.
+  Widget _puce(String libelle, bool actif) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: actif ? AppColors.bleuNuit : AppColors.fondRetrait,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        libelle,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: actif ? Colors.white : AppColors.texte,
+        ),
+      ),
+    );
+  }
+
+  /// Budget, type et date, repliés par défaut pour garder l'écran léger.
+  Widget _filtresAvances(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        GestureDetector(
+          onTap: () => setState(() => _filtresOuverts = !_filtresOuverts),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.tune_rounded,
+                  size: 18,
+                  color: AppColors.texte,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _nbAvances == 0
+                      ? 'Plus de filtres'
+                      : 'Plus de filtres ($_nbAvances)',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.texte,
+                  ),
+                ),
+                const Spacer(),
+                AnimatedRotation(
+                  turns: _filtresOuverts ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.texteDoux,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: !_filtresOuverts
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                  decoration: Carte.fond(rayon: 20),
+                  foregroundDecoration: Carte.bord(rayon: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      _budgetBloc(context),
+                      const SizedBox(height: 14),
+                      _typeLogement(context),
+                      const SizedBox(height: 20),
+                      _dateEntree(context),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 
@@ -289,8 +378,8 @@ class _RechercheScreenState extends State<RechercheScreen> {
               '${court(_budget.start)} – ${court(_budget.end)} FCFA',
               style: const TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.sarcelle,
+                fontWeight: FontWeight.w500,
+                color: AppColors.texteDoux,
               ),
             ),
           ],
@@ -316,50 +405,18 @@ class _RechercheScreenState extends State<RechercheScreen> {
         ),
         const SizedBox(height: 12),
         Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 8,
+          runSpacing: 8,
           children: <Widget>[
-            for (final (IconData icone, String libelle) in _types)
+            for (final (IconData _, String libelle) in _types)
               GestureDetector(
                 onTap: () =>
                     setState(() => _type = _type == libelle ? null : libelle),
-                child: _puceType(icone, libelle, _type == libelle),
+                child: _puce(libelle, _type == libelle),
               ),
           ],
         ),
       ],
-    );
-  }
-
-  Widget _puceType(IconData icone, String libelle, bool actif) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: actif ? AppColors.sarcelleVoile : AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: actif ? AppColors.sarcelle : AppColors.bordure,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(
-            icone,
-            size: 18,
-            color: actif ? AppColors.sarcelle : AppColors.texteEstompe,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            libelle,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: actif ? AppColors.sarcelle : AppColors.texteDoux,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -377,9 +434,8 @@ class _RechercheScreenState extends State<RechercheScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.fondRetrait,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.bordure),
             ),
             child: Row(
               children: <Widget>[

@@ -89,7 +89,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         leading: const CloseButton(),
         title: const Text('Laisser un avis'),

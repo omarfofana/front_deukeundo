@@ -7,6 +7,7 @@ import '../widgets/avatar_utilisateur.dart';
 import '../widgets/badge_statut.dart';
 import '../widgets/etat_vide.dart';
 import '../widgets/titre_section.dart';
+import '../widgets/verre.dart';
 
 /// Console de modération de l'administrateur.
 class AdministrationScreen extends StatefulWidget {
@@ -131,21 +132,19 @@ class _AdministrationScreenState extends State<AdministrationScreen> {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.bordure),
-        ),
+        decoration: Carte.fond(rayon: 16),
+        foregroundDecoration: Carte.bord(rayon: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(icone, size: 20, color: AppColors.sarcelle),
+            Icon(icone, size: 20, color: AppColors.texteDoux),
             const SizedBox(height: 12),
             Text(
               valeur,
               style: const TextStyle(
+                fontFamily: 'Lexend',
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: AppColors.bleuNuit,
               ),
             ),
@@ -163,11 +162,8 @@ class _AdministrationScreenState extends State<AdministrationScreen> {
     final String quand = s.quand;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.bordure),
-      ),
+      decoration: Carte.fond(rayon: 16),
+      foregroundDecoration: Carte.bord(rayon: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -202,7 +198,6 @@ class _AdministrationScreenState extends State<AdministrationScreen> {
                   onPressed: () => _traiter(s, masquer: true),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(40),
-                    backgroundColor: AppColors.danger,
                   ),
                   child: const Text('Masquer'),
                 ),

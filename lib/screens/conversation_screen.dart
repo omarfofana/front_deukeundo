@@ -6,6 +6,7 @@ import '../navigation.dart';
 import '../theme/app_colors.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/format.dart';
+import '../widgets/photo_placeholder.dart';
 import 'detail_annonce_screen.dart';
 import 'signalement_screen.dart';
 
@@ -127,8 +128,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
                   Text(
                     interlocuteur,
                     style: const TextStyle(
+                      fontFamily: 'Lexend',
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.texte,
                     ),
                   ),
@@ -213,17 +215,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
       ),
       child: Row(
         children: <Widget>[
-          Container(
+          SizedBox(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.bleuBrumeVoile,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.apartment_rounded,
-              size: 20,
-              color: AppColors.texteEstompe,
+            child: PhotoPlaceholder(
+              hauteur: 40,
+              rayon: 10,
+              teinte: annonce.titre.length,
+              image: annonce.photo(0),
             ),
           ),
           const SizedBox(width: 10),
@@ -237,7 +236,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.texte,
                   ),
                 ),
@@ -282,7 +281,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
               style: TextStyle(
                 fontSize: 14,
                 height: 1.4,
-                color: m.deMoi ? AppColors.creme : AppColors.texte,
+                color: m.deMoi ? Colors.white : AppColors.texte,
               ),
             ),
             const SizedBox(height: 4),
@@ -291,7 +290,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
               style: TextStyle(
                 fontSize: 10,
                 color: m.deMoi
-                    ? AppColors.creme.withValues(alpha: 0.7)
+                    ? Colors.white.withValues(alpha: 0.65)
                     : AppColors.texteEstompe,
               ),
             ),
@@ -302,25 +301,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 
   Widget _avertissement(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.jauneVoile,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const Icon(Icons.shield_outlined, size: 16, color: AppColors.jaune),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Ne versez aucune somme avant la visite. Vous pouvez bloquer ou '
-              'signaler cette personne depuis le menu.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      child: Text(
+        'Ne versez aucune somme avant la visite. Vous pouvez bloquer ou '
+        'signaler cette personne depuis le menu.',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
       ),
     );
   }
@@ -353,10 +340,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
               onSubmitted: (_) => _envoyer(),
               decoration: const InputDecoration(
                 hintText: 'Écrire un message…',
+                fillColor: AppColors.fondRetrait,
                 contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+                  horizontal: 18,
+                  vertical: 12,
                 ),
+                border: _sansBordure,
+                enabledBorder: _sansBordure,
+                focusedBorder: _sansBordure,
               ),
             ),
           ),
@@ -374,9 +365,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.send_rounded,
-                  size: 19,
-                  color: AppColors.creme,
+                  Icons.arrow_upward_rounded,
+                  size: 20,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -386,3 +377,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
     );
   }
 }
+
+const OutlineInputBorder _sansBordure = OutlineInputBorder(
+  borderRadius: BorderRadius.all(Radius.circular(999)),
+  borderSide: BorderSide.none,
+);

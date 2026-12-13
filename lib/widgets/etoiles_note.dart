@@ -38,7 +38,7 @@ class EtoilesNote extends StatelessWidget {
             note.toStringAsFixed(1),
             style: TextStyle(
               fontSize: taille - 3,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: AppColors.texte,
             ),
           ),

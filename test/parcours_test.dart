@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:front_deukeundo/data/donnees_demo.dart';
 import 'package:front_deukeundo/data/etat_app.dart';
 import 'package:front_deukeundo/main.dart';
+import 'package:front_deukeundo/screens/colocs_screen.dart';
+import 'package:front_deukeundo/screens/connexion_screen.dart';
 import 'package:front_deukeundo/screens/coquille_screen.dart';
 import 'package:front_deukeundo/screens/detail_annonce_screen.dart';
+import 'package:front_deukeundo/screens/lancement_screen.dart';
 import 'package:front_deukeundo/screens/postuler_screen.dart';
 import 'package:front_deukeundo/theme/app_theme.dart';
 
@@ -24,8 +27,85 @@ Future<void> _demarrer(WidgetTester tester, Widget ecran) async {
   await tester.pumpAndSettle();
 }
 
+/// Remplit l'écran « Se connecter » (identifiant et mot de passe) et valide.
+Future<void> _seConnecter(WidgetTester tester) async {
+  expect(find.byType(ConnexionScreen), findsOneWidget);
+  await tester.enterText(find.byType(TextField).at(0), '77 123 45 67');
+  await tester.enterText(find.byType(TextField).at(1), 'secret123');
+  final Finder bouton = find.widgetWithText(FilledButton, 'Se connecter');
+  await tester.ensureVisible(bouton);
+  await tester.tap(bouton);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(EtatApp.instance.reinitialiser);
+
+  testWidgets('le lancement mène à la connexion, puis en invité', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(DeukendoApp(demarrage: () async {}));
+    expect(find.byType(LancementScreen), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(LancementScreen), findsNothing);
+    expect(find.byType(ConnexionScreen), findsOneWidget);
+
+    final Finder invite = find.text('Continuer sans compte');
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(invite);
+    await tester.pumpAndSettle();
+    expect(find.byType(CoquilleScreen), findsOneWidget);
+    expect(EtatApp.instance.connecte, isFalse);
+  });
+
+  testWidgets('inscription : identité, identifiant et mot de passe', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(0.52)),
+        child: DeukendoApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Créer un compte'));
+    await tester.tap(find.text('Créer un compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Créer un compte'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Khady');
+    await tester.enterText(find.byType(TextField).at(1), 'Fall');
+    await tester.enterText(find.byType(TextField).at(2), '77 123 45 67');
+    await tester.enterText(find.byType(TextField).at(3), '123');
+    final Finder creer = find.widgetWithText(FilledButton, 'Créer mon compte');
+    await tester.ensureVisible(creer);
+    await tester.tap(creer);
+    await tester.pumpAndSettle();
+    expect(find.text('Au moins 6 caractères.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(3), 'secret123');
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(creer);
+    await tester.tap(creer);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CoquilleScreen), findsOneWidget);
+    expect(EtatApp.instance.profil!.nomComplet, 'Khady Fall');
+    expect(EtatApp.instance.profil!.telephone, '+221 77 123 45 67');
+    expect(find.text('Trouve ta coloc'), findsOneWidget);
+  });
 
   testWidgets('connexion puis arrivée sur les onglets', (
     WidgetTester tester,
@@ -41,33 +121,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('J’ai déjà un compte'));
+    // Champs vides : erreurs affichées, on reste sur la connexion.
+    final Finder bouton = find.widgetWithText(FilledButton, 'Se connecter');
+    await tester.ensureVisible(bouton);
+    await tester.tap(bouton);
     await tester.pumpAndSettle();
-
-    // Formulaire vide : erreurs affichées, on reste sur la connexion.
-    final Finder seConnecter = find.widgetWithText(
-      FilledButton,
-      'Se connecter',
+    expect(
+      find.text('Saisissez un e-mail ou un numéro à 9 chiffres.'),
+      findsOneWidget,
     );
-    await tester.ensureVisible(seConnecter);
-    await tester.tap(seConnecter);
-    await tester.pumpAndSettle();
-    expect(find.text('Saisissez une adresse e-mail valide.'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).at(0), 'awa@exemple.sn');
-    await tester.enterText(find.byType(TextField).at(1), 'motdepasse');
-    await tester.ensureVisible(seConnecter);
-    await tester.tap(seConnecter);
-    await tester.pumpAndSettle();
+    await _seConnecter(tester);
 
     expect(find.byType(CoquilleScreen), findsOneWidget);
     expect(EtatApp.instance.connecte, isTrue);
-    expect(find.text('Bonjour Awa'), findsOneWidget);
+    expect(find.text('Trouve ta coloc'), findsOneWidget);
   });
 
   testWidgets('les onglets changent de page', (WidgetTester tester) async {
     EtatApp.instance.connecter();
     await _demarrer(tester, const CoquilleScreen());
+    expect(find.text('Trouve ta coloc'), findsOneWidget);
 
     await tester.tap(find.text('Favoris'));
     await tester.pumpAndSettle();
@@ -76,6 +150,21 @@ void main() {
     await tester.tap(find.text('Messages').last);
     await tester.pumpAndSettle();
     expect(find.text('Aïssatou D.'), findsWidgets);
+
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mon profil'), findsOneWidget);
+
+    await tester.tap(find.text('Recherche'));
+    await tester.pumpAndSettle();
+    expect(EtatApp.instance.onglet.value, Onglet.recherche);
+
+    // Les colocs compatibles s'ouvrent depuis l'accueil.
+    await tester.tap(find.text('Accueil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Colocs compatibles'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CarteColoc), findsWidgets);
   });
 
   test('basculer un favori', () {
@@ -124,6 +213,11 @@ void main() {
     final AnnonceDemo annonce = DonneesDemo.annonces[1];
     await _demarrer(tester, DetailAnnonceScreen(annonce: annonce));
 
+    await tester.scrollUntilVisible(
+      find.text('Postuler'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Postuler'));
     await tester.pumpAndSettle();
     expect(find.byType(PostulerScreen), findsOneWidget);
@@ -171,21 +265,18 @@ void main() {
     final AnnonceDemo annonce = DonneesDemo.annonces[1];
     await _demarrer(tester, DetailAnnonceScreen(annonce: annonce));
 
+    await tester.scrollUntilVisible(
+      find.text('Postuler'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Postuler'));
     await tester.pumpAndSettle();
     expect(find.text('Un compte est nécessaire'), findsOneWidget);
 
     await tester.tap(find.text('J’ai déjà un compte'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'awa@exemple.sn');
-    await tester.enterText(find.byType(TextField).at(1), 'motdepasse');
-    final Finder seConnecter = find.widgetWithText(
-      FilledButton,
-      'Se connecter',
-    );
-    await tester.ensureVisible(seConnecter);
-    await tester.tap(seConnecter);
-    await tester.pumpAndSettle();
+    await _seConnecter(tester);
 
     expect(EtatApp.instance.connecte, isTrue);
     // Retour sur l'annonce, puis ouverture du formulaire de candidature.

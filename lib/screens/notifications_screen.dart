@@ -24,7 +24,7 @@ class NotificationsScreen extends StatelessWidget {
               if (c.nonLus > 0)
                 _Notification(
                   icone: Icons.chat_bubble_outline_rounded,
-                  couleur: AppColors.sarcelle,
+                  couleur: AppColors.texteDoux,
                   titre: 'Nouveau message de ${c.interlocuteur}',
                   texte: c.dernierMessage,
                   quand: c.heure,
@@ -41,7 +41,7 @@ class NotificationsScreen extends StatelessWidget {
                       ? Icons.check_circle_outline_rounded
                       : Icons.cancel_outlined,
                   couleur: c.statut == 'Acceptée'
-                      ? AppColors.sarcelle
+                      ? AppColors.succes
                       : AppColors.danger,
                   titre: 'Candidature ${c.statut.toLowerCase()}',
                   texte: c.annonce,
@@ -57,7 +57,7 @@ class NotificationsScreen extends StatelessWidget {
               if (c.statut == 'En attente')
                 _Notification(
                   icone: Icons.assignment_outlined,
-                  couleur: AppColors.or,
+                  couleur: AppColors.texteDoux,
                   titre: 'Nouvelle candidature de ${c.candidat}',
                   texte: c.annonce,
                   quand: c.date,
@@ -75,54 +75,61 @@ class NotificationsScreen extends StatelessWidget {
               message: 'Vous n’avez aucune nouvelle notification.',
             );
           }
-          return ListView.separated(
+          return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (BuildContext context, int i) {
-              final _Notification n = items[i];
-              return GestureDetector(
-                onTap: n.ouvrir,
-                child: SurfacePremium(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: <Widget>[
-                      PastilleIcone(
-                        icone: n.icone,
-                        couleur: n.couleur,
-                        fond: n.couleur.withValues(alpha: 0.12),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              n.titre,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              n.texte,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        n.quand,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+            children: <Widget>[
+              SurfacePremium(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: <Widget>[
+                    for (int i = 0; i < items.length; i++) ...<Widget>[
+                      if (i > 0) const Divider(indent: 52, endIndent: 18),
+                      _ligne(context, items[i]),
                     ],
-                  ),
+                  ],
                 ),
-              );
-            },
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _ligne(BuildContext context, _Notification n) {
+    return InkWell(
+      onTap: n.ouvrir,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(n.icone, size: 20, color: n.couleur),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    n.titre,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.texte,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${n.texte} · ${n.quand}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

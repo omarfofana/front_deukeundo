@@ -33,7 +33,7 @@ class EtatVide extends StatelessWidget {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                color: AppColors.sarcelleVoile.withValues(alpha: 0.5),
+                color: AppColors.fondRetrait.withValues(alpha: 0.6),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -41,7 +41,7 @@ class EtatVide extends StatelessWidget {
                 width: 84,
                 height: 84,
                 decoration: const BoxDecoration(
-                  color: AppColors.sarcelleVoile,
+                  color: AppColors.fondRetrait,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -53,7 +53,7 @@ class EtatVide extends StatelessWidget {
                     shape: BoxShape.circle,
                     boxShadow: AppOmbres.douce,
                   ),
-                  child: Icon(icone, size: 24, color: AppColors.sarcelle),
+                  child: Icon(icone, size: 24, color: AppColors.texteDoux),
                 ),
               ),
             ),

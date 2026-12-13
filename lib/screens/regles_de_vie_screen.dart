@@ -129,10 +129,11 @@ class _ReglesDeVieScreenState extends State<ReglesDeVieScreen> {
   Widget _page(BuildContext context) {
     final List<RegleDeVie> regles = EtatApp.instance.regles;
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: Text(
-          widget.publication ? 'Étape 2 · Règles de vie' : 'Règles de vie',
+          widget.publication
+              ? 'Étape 2 sur 2 · Règles de vie'
+              : 'Règles de vie',
         ),
       ),
       body: ListView(
@@ -141,7 +142,7 @@ class _ReglesDeVieScreenState extends State<ReglesDeVieScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.jauneVoile,
+              color: AppColors.fondRetrait,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -299,7 +300,7 @@ class _CarteRegle extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: enEdition ? AppColors.sarcelle : AppColors.bordure,
+          color: enEdition ? AppColors.bleuNuit : AppColors.bordure,
         ),
       ),
       child: Row(
@@ -336,14 +337,14 @@ class _CarteRegle extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.jauneVoile,
+                          color: AppColors.fondRetrait,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: const Text(
                           'Obligatoire',
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.bleuNuit,
                           ),
                         ),

@@ -4,8 +4,8 @@ import '../theme/app_colors.dart';
 
 enum TonBadge { neutre, succes, attente, danger }
 
-/// Petite pastille de statut (candidature, annonce, signalement…), avec un
-/// point de couleur devant le libellé.
+/// Petite pastille de statut (candidature, annonce, signalement…) : fond
+/// neutre, seul le point devant le libellé porte la couleur.
 class BadgeStatut extends StatelessWidget {
   const BadgeStatut({
     super.key,
@@ -29,15 +29,19 @@ class BadgeStatut extends StatelessWidget {
   /// (fond, point, texte)
   (Color, Color, Color) get _couleurs => switch (ton) {
     TonBadge.succes => (
-      AppColors.sarcelleVoile,
-      AppColors.sarcelle,
-      AppColors.sarcelleProfond,
+      AppColors.fondRetrait,
+      AppColors.succes,
+      AppColors.texte,
     ),
-    TonBadge.attente => (AppColors.jauneVoile, AppColors.jaune, AppColors.or),
+    TonBadge.attente => (
+      AppColors.fondRetrait,
+      AppColors.jaune,
+      AppColors.texte,
+    ),
     TonBadge.danger => (
-      AppColors.orangeVoile,
-      AppColors.orange,
-      Color(0xFFD9512A),
+      AppColors.fondRetrait,
+      AppColors.rouge,
+      AppColors.texte,
     ),
     TonBadge.neutre => (
       AppColors.fondRetrait,
@@ -68,7 +72,7 @@ class BadgeStatut extends StatelessWidget {
             texte,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: texteCouleur,
               letterSpacing: 0.1,
             ),

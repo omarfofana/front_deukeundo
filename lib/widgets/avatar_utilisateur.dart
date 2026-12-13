@@ -25,16 +25,18 @@ class AvatarUtilisateur extends StatelessWidget {
   /// Entoure l'avatar d'un fin anneau doré.
   final bool anneau;
 
-  static const List<List<Color>> _teintes = <List<Color>>[
-    <Color>[Color(0xFF2F5878), Color(0xFF1E3D59)],
-    <Color>[Color(0xFF35B2A3), Color(0xFF1F7A6F)],
-    <Color>[Color(0xFFFF8A63), Color(0xFFE2582E)],
-    <Color>[Color(0xFF5E7489), Color(0xFF34495C)],
+  /// Fond et initiales, d'après les contrastes de la charte : blanc sur
+  /// marine ou rouge, marine sur orange ou jaune.
+  static const List<(Color, Color)> _teintes = <(Color, Color)>[
+    (AppColors.bleuNuit, AppColors.blanc),
+    (AppColors.rouge, AppColors.blanc),
+    (AppColors.orange, AppColors.bleuNuit),
+    (AppColors.jaune, AppColors.bleuNuit),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final List<Color> couleurs =
+    final (Color fond, Color initialesCouleur) =
         _teintes[nom.codeUnits.fold<int>(0, (int a, int b) => a + b) %
             _teintes.length];
 
@@ -42,21 +44,14 @@ class AvatarUtilisateur extends StatelessWidget {
       width: taille,
       height: taille,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: couleurs,
-        ),
-      ),
+      decoration: BoxDecoration(color: fond, shape: BoxShape.circle),
       child: Text(
         initiales(nom),
         style: TextStyle(
-          color: Colors.white,
+          fontFamily: 'Lexend',
+          color: initialesCouleur,
           fontSize: taille * 0.36,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -84,14 +79,14 @@ class AvatarUtilisateur extends StatelessWidget {
                 width: taille * 0.32,
                 height: taille * 0.32,
                 decoration: BoxDecoration(
-                  color: AppColors.sarcelle,
+                  color: AppColors.jaune,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.surface, width: 2),
                 ),
                 child: Icon(
                   Icons.check_rounded,
                   size: taille * 0.18,
-                  color: Colors.white,
+                  color: AppColors.bleuNuit,
                 ),
               ),
             ),

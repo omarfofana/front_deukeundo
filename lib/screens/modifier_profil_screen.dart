@@ -8,7 +8,7 @@ import '../theme/app_colors.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/champ_texte.dart';
 import '../widgets/titre_section.dart';
-import 'bienvenue_screen.dart';
+import 'connexion_screen.dart';
 
 /// Édition des informations du profil et des préférences de vie.
 class ModifierProfilScreen extends StatefulWidget {
@@ -136,13 +136,12 @@ class _ModifierProfilScreenState extends State<ModifierProfilScreen> {
     }
     if (!mounted) return;
     afficherMessage(context, 'Compte supprimé');
-    remplacerTout(context, const BienvenueScreen());
+    remplacerTout(context, const ConnexionScreen());
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: const Text('Modifier mon profil'),
         actions: <Widget>[
@@ -173,14 +172,14 @@ class _ModifierProfilScreenState extends State<ModifierProfilScreen> {
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: AppColors.sarcelle,
+                        color: AppColors.bleuNuit,
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.creme, width: 2),
+                        border: Border.all(color: AppColors.blanc, width: 2),
                       ),
                       child: const Icon(
                         Icons.camera_alt_rounded,
                         size: 15,
-                        color: AppColors.creme,
+                        color: AppColors.blanc,
                       ),
                     ),
                   ),

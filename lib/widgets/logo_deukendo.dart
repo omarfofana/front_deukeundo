@@ -1,23 +1,19 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../theme/app_colors.dart';
 
 /// Déclinaisons du logo prévues par la charte.
 enum VarianteLogo {
-  /// Tuile bleu nuit, toit jaune, deux personnes colorées.
+  /// Symbole couleur, sur fond clair.
   tuile,
 
-  /// Symbole seul, monochrome bleu nuit, sur fond clair.
+  /// Symbole couleur, sur fond clair (alias historique).
   symboleSombre,
 
-  /// Symbole seul, monochrome crème, sur fond bleu nuit.
+  /// Symbole couleur, sur fond marine : la charte garde le D en couleur.
   symboleClair,
 }
 
-/// Le symbole Deukendo : un toit abritant deux personnes.
-///
-/// Dessiné en code plutôt qu'importé en image, pour rester net à toutes les
-/// tailles et pouvoir changer de déclinaison sans nouvel asset.
+/// Le symbole Deukeundo : le D aux trois pétales (rouge, orange, jaune).
 class LogoDeukendo extends StatelessWidget {
   const LogoDeukendo({
     super.key,
@@ -25,19 +21,49 @@ class LogoDeukendo extends StatelessWidget {
     this.variante = VarianteLogo.tuile,
   });
 
+  /// Hauteur du symbole ; la largeur suit ses proportions (346 × 408).
   final double taille;
   final VarianteLogo variante;
 
+  static const double _ratio = 346 / 408;
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: taille,
-      child: CustomPaint(painter: _PeintreLogo(variante)),
+    return SvgPicture.asset(
+      'assets/logo/symbole.svg',
+      height: taille,
+      width: taille * _ratio,
+      semanticsLabel: 'Deukeundo',
     );
   }
 }
 
-/// Le logo complet : symbole suivi du mot « deukendo ».
+/// Le logo empilé de la charte : le D aux trois pétales au-dessus de
+/// « deukeundo » en blanc. Version inversée, pour les fonds marine.
+///
+/// `taille` donne la hauteur ; la largeur suit ses proportions (927 × 585).
+class LogoDeukendoEmpile extends StatelessWidget {
+  const LogoDeukendoEmpile({super.key, this.taille = 110});
+
+  final double taille;
+
+  static const double _ratio = 927 / 585;
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.asset(
+      'assets/logo/empile_clair.svg',
+      height: taille,
+      width: taille * _ratio,
+      semanticsLabel: 'Deukeundo',
+    );
+  }
+}
+
+/// Le logo horizontal : le D sert de première lettre de « Deukeundo ».
+///
+/// `taille` donne la hauteur du logo ; la largeur suit ses proportions
+/// (1172 × 404). `surFondSombre` choisit la version à texte blanc.
 class LogoDeukendoComplet extends StatelessWidget {
   const LogoDeukendoComplet({
     super.key,
@@ -48,106 +74,15 @@ class LogoDeukendoComplet extends StatelessWidget {
   final double taille;
   final bool surFondSombre;
 
+  static const double _ratio = 1172 / 404;
+
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        LogoDeukendo(
-          taille: taille,
-          variante: surFondSombre
-              ? VarianteLogo.symboleClair
-              : VarianteLogo.tuile,
-        ),
-        SizedBox(width: taille * 0.28),
-        Text(
-          'deukendo',
-          style: TextStyle(
-            fontSize: taille * 0.62,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -taille * 0.022,
-            height: 1,
-            color: surFondSombre ? AppColors.creme : AppColors.bleuNuit,
-          ),
-        ),
-      ],
+    return SvgPicture.asset(
+      surFondSombre ? 'assets/logo/blanc.svg' : 'assets/logo/principal.svg',
+      height: taille,
+      width: taille * _ratio,
+      semanticsLabel: 'Deukeundo',
     );
   }
-}
-
-class _PeintreLogo extends CustomPainter {
-  const _PeintreLogo(this.variante);
-
-  final VarianteLogo variante;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Tout est décrit dans un carré de 100 unités, puis mis à l'échelle.
-    final double u = size.width / 100;
-    Offset p(double x, double y) => Offset(x * u, y * u);
-
-    final bool monochrome = variante != VarianteLogo.tuile;
-    final Color encre = switch (variante) {
-      VarianteLogo.tuile => AppColors.jaune,
-      VarianteLogo.symboleSombre => AppColors.bleuNuit,
-      VarianteLogo.symboleClair => AppColors.creme,
-    };
-
-    if (variante == VarianteLogo.tuile) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, 0, size.width, size.height),
-          Radius.circular(28 * u),
-        ),
-        Paint()..color = AppColors.bleuNuit,
-      );
-    }
-
-    // Le toit.
-    canvas.drawPath(
-      Path()
-        ..moveTo(p(22, 52).dx, p(22, 52).dy)
-        ..lineTo(p(50, 27).dx, p(50, 27).dy)
-        ..lineTo(p(78, 52).dx, p(78, 52).dy),
-      Paint()
-        ..color = encre
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8.5 * u
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    // Les deux têtes.
-    canvas.drawCircle(
-      p(40.5, 60),
-      5.2 * u,
-      Paint()..color = monochrome ? encre : AppColors.orange,
-    );
-    canvas.drawCircle(
-      p(59.5, 60),
-      5.2 * u,
-      Paint()..color = monochrome ? encre : AppColors.sarcelle,
-    );
-
-    // Les deux bustes, en arche.
-    final Paint buste = Paint()
-      ..color = monochrome ? encre : AppColors.bleuBrume
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.5 * u
-      ..strokeCap = StrokeCap.round;
-
-    for (final double cx in <double>[40.5, 59.5]) {
-      canvas.drawArc(
-        Rect.fromCircle(center: p(cx, 77), radius: 9 * u),
-        3.14159265,
-        3.14159265,
-        false,
-        buste,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PeintreLogo oldDelegate) =>
-      oldDelegate.variante != variante;
 }

@@ -9,6 +9,7 @@ import '../widgets/badge_statut.dart';
 import '../widgets/titre_section.dart';
 import 'conversation_screen.dart';
 import 'evaluation_screen.dart';
+import '../widgets/verre.dart';
 
 /// Cohabitation en cours : colocataires, règles et clôture.
 class CohabitationScreen extends StatelessWidget {
@@ -97,10 +98,8 @@ class CohabitationScreen extends StatelessWidget {
         children: <Widget>[
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.bleuNuit,
-              borderRadius: BorderRadius.circular(20),
-            ),
+            decoration: Carte.fond(rayon: 20),
+            foregroundDecoration: Carte.bord(rayon: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -110,9 +109,10 @@ class CohabitationScreen extends StatelessWidget {
                       child: Text(
                         'Chambre meublée · Sacré-Cœur 3',
                         style: TextStyle(
-                          color: AppColors.creme,
+                          fontFamily: 'Lexend',
+                          color: AppColors.texte,
                           fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -155,9 +155,9 @@ class CohabitationScreen extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   const Icon(
-                    Icons.check_circle_outline_rounded,
+                    Icons.check_rounded,
                     size: 17,
-                    color: AppColors.succes,
+                    color: AppColors.bleuNuit,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -177,13 +177,13 @@ class CohabitationScreen extends StatelessWidget {
           ),
           if (enCours) ...<Widget>[
             const SizedBox(height: 12),
-            OutlinedButton.icon(
+            TextButton(
               onPressed: () => _terminer(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.danger,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.lien,
+                minimumSize: const Size.fromHeight(48),
               ),
-              icon: const Icon(Icons.exit_to_app_rounded, size: 18),
-              label: const Text('Terminer la cohabitation'),
+              child: const Text('Terminer la cohabitation'),
             ),
           ],
         ],
@@ -197,15 +197,16 @@ class CohabitationScreen extends StatelessWidget {
       children: <Widget>[
         Text(
           libelle,
-          style: const TextStyle(color: AppColors.bleuBrume, fontSize: 11),
+          style: const TextStyle(color: AppColors.texteEstompe, fontSize: 12),
         ),
         const SizedBox(height: 2),
         Text(
           valeur,
           style: const TextStyle(
-            color: AppColors.creme,
+            fontFamily: 'Lexend',
+            color: AppColors.texte,
             fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],

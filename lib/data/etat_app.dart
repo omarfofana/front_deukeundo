@@ -11,8 +11,13 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'annonce_repository.dart';
 import 'auth_repository.dart';
+import 'avis_signalement_repository.dart';
+import 'candidature_repository.dart';
 import 'donnees_demo.dart';
+import 'etat_utilisateur_repository.dart';
+import 'messagerie_repository.dart';
 import 'profil_repository.dart';
 
 /// Annonce publiée par l'utilisateur connecté, avec son statut.
@@ -68,12 +73,14 @@ class RegleDeVie {
 /// Signalement en attente de modération.
 class SignalementEnAttente {
   const SignalementEnAttente({
+    this.id,
     required this.type,
     required this.cible,
     required this.motif,
     required this.quand,
   });
 
+  final String? id;
   final String type;
   final String cible;
   final String motif;
@@ -145,6 +152,11 @@ class EtatApp extends ChangeNotifier {
 
   static final EtatApp instance = EtatApp._();
 
+  /// Vrai sans Firebase (tests, maquettes) : l'app montre les données de
+  /// [DonneesDemo]. `main()` le passe à faux : seules les données Firestore
+  /// et celles du compte connecté sont alors affichées.
+  bool demo = true;
+
   static const Profil _profilDemo = Profil(
     prenom: 'Awa',
     nom: 'Diallo',
@@ -167,12 +179,23 @@ class EtatApp extends ChangeNotifier {
   /// nulle dans les tests, où la session est simulée.
   AuthRepository? auth;
 
-  /// Profils Firestore, branchés par `main()` comme [auth].
+  /// Profils et données Firestore, branchés par `main()` comme [auth].
   ProfilRepository? profils;
+  AnnonceRepository? annoncesRepo;
+  EtatUtilisateurRepository? etatUtilisateurRepo;
+  CandidatureRepository? candidaturesRepo;
+  MessagerieRepository? messagerieRepo;
+  AvisRepository? avisRepo;
+  SignalementRepository? signalementsRepo;
 
-  /// Charge la session de l'utilisateur Firebase connecté : le profil
-  /// Firestore s'il existe, sinon l'e-mail et le nom affiché du compte.
+  StreamSubscription<List<ConversationDemo>>? _convSub;
+
+  String? get _uid => auth?.currentUser?.uid;
+
+  /// Charge la session de l'utilisateur Firebase connecté et les données
+  /// Firestore associées.
   Future<void> chargerSessionFirebase() async {
+    await _chargerDonneesPubliques();
     final User? utilisateur = auth?.currentUser;
     if (utilisateur == null) return;
     Profil? enLigne;
@@ -187,13 +210,171 @@ class EtatApp extends ChangeNotifier {
     if (enLigne != null) {
       _profil = enLigne;
       notifyListeners();
-      return;
+    } else {
+      // Compte créé avec un numéro : l'adresse Firebase est technique, on
+      // garde le numéro et pas l'adresse.
+      final String email = utilisateur.email ?? '';
+      final bool parTelephone = AuthRepository.estAdresseTelephone(email);
+      ouvrirSession(
+        email: parTelephone ? '' : email,
+        nomComplet: utilisateur.displayName,
+        telephone: parTelephone
+            ? AuthRepository.telephoneDepuisIdentifiant(email.split('@').first)
+            : '',
+      );
+      _sauverEnLigne();
     }
-    ouvrirSession(
-      email: utilisateur.email ?? '',
-      nomComplet: utilisateur.displayName,
+    await chargerDonneesUtilisateur(utilisateur.uid);
+  }
+
+  Future<void> _chargerDonneesPubliques() async {
+    if (annoncesRepo != null) {
+      try {
+        final List<AnnonceDemo> publiques = await annoncesRepo!
+            .lirePubliques()
+            .timeout(const Duration(seconds: 6));
+        if (publiques.isNotEmpty || !demo) _annonces = publiques;
+      } on Object catch (e) {
+        debugPrint('Annonces Firestore non lues : $e');
+      }
+    }
+    if (avisRepo != null) {
+      try {
+        final List<AvisDemo> enLigne = await avisRepo!.lireTous().timeout(
+          const Duration(seconds: 6),
+        );
+        if (enLigne.isNotEmpty || !demo) _avis = enLigne;
+      } on Object catch (e) {
+        debugPrint('Avis Firestore non lus : $e');
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Charge les données propres à l'utilisateur connecté (annonces, favoris,
+  /// candidatures, messagerie, signalements).
+  Future<void> chargerDonneesUtilisateur(String uid) async {
+    // Rien ne doit passer d'un compte à l'autre (favoris, messages…).
+    if (!demo && uid != _uidCharge) {
+      _viderDonneesUtilisateur();
+      _uidCharge = uid;
+      notifyListeners();
+    }
+    if (etatUtilisateurRepo != null) {
+      try {
+        final EtatUtilisateurFirestore? etat = await etatUtilisateurRepo!
+            .lire(uid)
+            .timeout(const Duration(seconds: 6));
+        if (etat != null) {
+          _favoris = Set<String>.of(etat.favoris);
+          _colocsFavoris = Set<String>.of(etat.colocsFavoris);
+          alertesColocs = etat.alertesColocs;
+          identiteVerifiee = etat.identiteVerifiee;
+          cohabitationEnCours = etat.cohabitationEnCours;
+          _evalues = Set<String>.of(etat.evalues);
+          if (etat.regles.isNotEmpty) {
+            _regles = List<RegleDeVie>.of(etat.regles);
+          }
+        }
+      } on Object catch (e) {
+        debugPrint('État utilisateur Firestore non lu : $e');
+      }
+    }
+
+    if (annoncesRepo != null) {
+      try {
+        final List<MonAnnonce> miennes = await annoncesRepo!
+            .lirePourProprietaire(uid)
+            .timeout(const Duration(seconds: 6));
+        if (miennes.isNotEmpty || !demo) _mesAnnonces = miennes;
+      } on Object catch (e) {
+        debugPrint('Mes annonces Firestore non lues : $e');
+      }
+    }
+
+    if (candidaturesRepo != null) {
+      try {
+        final List<CandidatureEnvoyee> env = await candidaturesRepo!
+            .lireEnvoyees(uid)
+            .timeout(const Duration(seconds: 6));
+        final List<CandidatureDemo> rec = await candidaturesRepo!
+            .lireRecues(uid)
+            .timeout(const Duration(seconds: 6));
+        if (env.isNotEmpty || !demo) _envoyees = env;
+        if (rec.isNotEmpty || !demo) _recues = rec;
+      } on Object catch (e) {
+        debugPrint('Candidatures Firestore non lues : $e');
+      }
+    }
+
+    if (messagerieRepo != null) {
+      await _convSub?.cancel();
+      _convSub = messagerieRepo!
+          .ecouterConversations(uid)
+          .listen(
+            (List<ConversationDemo> convs) {
+              if (convs.isEmpty && demo) return;
+              _conversations = convs;
+              for (final ConversationDemo c in convs) {
+                if (c.id != null) {
+                  unawaited(
+                    messagerieRepo!
+                        .lireMessages(c.id!, uid)
+                        .then((List<MessageDemo> msgs) {
+                          _messages[c.interlocuteur] = msgs;
+                          notifyListeners();
+                        })
+                        .catchError((Object e) {
+                          debugPrint('Messages Firestore non lus : $e');
+                        }),
+                  );
+                }
+              }
+              notifyListeners();
+            },
+            onError: (Object e) {
+              debugPrint('Écoute conversations Firestore : $e');
+            },
+          );
+    }
+
+    if (signalementsRepo != null) {
+      try {
+        final List<SignalementEnAttente> sig = await signalementsRepo!
+            .lirePourAuteur(uid)
+            .timeout(const Duration(seconds: 6));
+        if (sig.isNotEmpty || !demo) _signalements = sig;
+      } on Object catch (e) {
+        debugPrint('Signalements Firestore non lus : $e');
+      }
+    }
+
+    notifyListeners();
+  }
+
+  /// Enregistre les préférences et l'état privé de l'utilisateur dans Firestore.
+  void _sauverEtatUtilisateur() {
+    final String? uid = _uid;
+    final EtatUtilisateurRepository? repo = etatUtilisateurRepo;
+    if (uid == null || repo == null) return;
+    unawaited(
+      repo
+          .enregistrer(
+            uid,
+            EtatUtilisateurFirestore(
+              favoris: _favoris.toList(),
+              colocsFavoris: _colocsFavoris.toList(),
+              alertesColocs: alertesColocs,
+              identiteVerifiee: identiteVerifiee,
+              cohabitationEnCours: cohabitationEnCours,
+              evalues: _evalues.toList(),
+              regles: _regles,
+            ),
+          )
+          .catchError((Object e) {
+            debugPrint('État utilisateur Firestore non enregistré : $e');
+          }),
     );
-    _sauverEnLigne();
   }
 
   /// Enregistre le profil courant dans Firestore, sans bloquer l'écran.
@@ -230,7 +411,7 @@ class EtatApp extends ChangeNotifier {
         rethrow;
       }
     }
-    reinitialiser();
+    _fermerSession();
     notifyListeners();
   }
 
@@ -243,7 +424,11 @@ class EtatApp extends ChangeNotifier {
 
   /// Ouvre la session à partir de l'utilisateur Firebase (e-mail et nom
   /// affiché « Prénom Nom »).
-  void ouvrirSession({required String email, String? nomComplet}) {
+  void ouvrirSession({
+    required String email,
+    String? nomComplet,
+    String telephone = '',
+  }) {
     final List<String> morceaux = (nomComplet ?? '').trim().split(' ')
       ..removeWhere((String m) => m.isEmpty);
     // Sans nom affiché, on part de la partie avant « @ » de l'e-mail.
@@ -252,15 +437,18 @@ class EtatApp extends ChangeNotifier {
       prenom: morceaux.first,
       nom: morceaux.skip(1).join(' '),
       email: email,
-      telephone: '',
+      telephone: telephone,
       role: 'Colocataire',
     );
     notifyListeners();
+    final String? uid = _uid;
+    if (uid != null) unawaited(chargerDonneesUtilisateur(uid));
   }
 
   void inscrire(Profil profil) {
     _profil = profil;
     _sauverEnLigne();
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
@@ -271,8 +459,20 @@ class EtatApp extends ChangeNotifier {
 
   void deconnecter() {
     unawaited(auth?.signOut());
-    reinitialiser();
+    _fermerSession();
     notifyListeners();
+  }
+
+  /// Vide la session. En démo, tout est rechargé ; avec Firebase, seules
+  /// les annonces et avis publics restent.
+  void _fermerSession() {
+    if (demo) {
+      reinitialiser();
+      return;
+    }
+    _profil = null;
+    onglet.value = Onglet.accueil;
+    _viderDonneesUtilisateur();
   }
 
   void mettreAJourProfil(Profil profil) {
@@ -285,7 +485,7 @@ class EtatApp extends ChangeNotifier {
 
   final ValueNotifier<Onglet> onglet = ValueNotifier<Onglet>(Onglet.accueil);
 
-  /// Texte et type pré-remplis à l'ouverture de l'onglet Recherche.
+  /// Recherche de l'onglet Explorer : texte saisi et type choisi.
   final ValueNotifier<String> requeteRecherche = ValueNotifier<String>('');
   final ValueNotifier<String?> typeRecherche = ValueNotifier<String?>(null);
 
@@ -309,6 +509,35 @@ class EtatApp extends ChangeNotifier {
 
   void basculerFavori(AnnonceDemo a) {
     if (!_favoris.remove(a.cle)) _favoris.add(a.cle);
+    _sauverEtatUtilisateur();
+    notifyListeners();
+  }
+
+  /// Profils de colocs enregistrés, par nom.
+  late Set<String> _colocsFavoris;
+
+  bool estColocFavori(ColocDemo c) => _colocsFavoris.contains(c.nom);
+
+  /// Profils proposés dans « Colocs compatibles ». Ils ne viennent que de
+  /// la démo : avec Firebase, la liste reste vide tant que les profils
+  /// publics ne sont pas en ligne.
+  List<ColocDemo> get colocs => demo ? DonneesDemo.colocs : const <ColocDemo>[];
+
+  List<ColocDemo> get colocsFavoris =>
+      colocs.where((ColocDemo c) => _colocsFavoris.contains(c.nom)).toList();
+
+  void basculerColocFavori(ColocDemo c) {
+    if (!_colocsFavoris.remove(c.nom)) _colocsFavoris.add(c.nom);
+    _sauverEtatUtilisateur();
+    notifyListeners();
+  }
+
+  /// Alerte quand un nouveau profil compatible s'inscrit.
+  bool alertesColocs = true;
+
+  void changerAlertesColocs(bool actives) {
+    alertesColocs = actives;
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
@@ -317,12 +546,32 @@ class EtatApp extends ChangeNotifier {
       List<MonAnnonce>.unmodifiable(_mesAnnonces);
 
   void publierAnnonce(AnnonceDemo annonce, {bool brouillon = false}) {
-    _mesAnnonces.insert(
-      0,
-      MonAnnonce(annonce: annonce, statut: brouillon ? 'Brouillon' : 'Publiée'),
-    );
+    final String statut = brouillon ? 'Brouillon' : 'Publiée';
+    final MonAnnonce item = MonAnnonce(annonce: annonce, statut: statut);
+    _mesAnnonces.insert(0, item);
     if (!brouillon) _annonces.insert(0, annonce);
     notifyListeners();
+
+    final String? uid = _uid;
+    final AnnonceRepository? repo = annoncesRepo;
+    if (uid == null || repo == null) return;
+    unawaited(
+      repo
+          .creer(uid, annonce, statut: statut)
+          .then((String id) {
+            final AnnonceDemo avecId = annonce.avecId(id);
+            final int i = _mesAnnonces.indexOf(item);
+            if (i >= 0) {
+              _mesAnnonces[i] = MonAnnonce(annonce: avecId, statut: statut);
+            }
+            final int j = _annonces.indexOf(annonce);
+            if (j >= 0) _annonces[j] = avecId;
+            notifyListeners();
+          })
+          .catchError((Object e) {
+            debugPrint('Annonce Firestore non créée : $e');
+          }),
+    );
   }
 
   void basculerDisponibilite(MonAnnonce mienne) {
@@ -340,6 +589,15 @@ class EtatApp extends ChangeNotifier {
       _annonces.remove(mienne.annonce);
     }
     notifyListeners();
+
+    final String? id = mienne.annonce.id;
+    if (id != null && annoncesRepo != null) {
+      unawaited(
+        annoncesRepo!.changerStatut(id, nouveau).catchError((Object e) {
+          debugPrint('Statut annonce Firestore non mis à jour : $e');
+        }),
+      );
+    }
   }
 
   void supprimerAnnonce(MonAnnonce mienne) {
@@ -347,25 +605,49 @@ class EtatApp extends ChangeNotifier {
     _annonces.remove(mienne.annonce);
     _favoris.remove(mienne.annonce.cle);
     notifyListeners();
+
+    final String? id = mienne.annonce.id;
+    if (id != null && annoncesRepo != null) {
+      unawaited(
+        annoncesRepo!.supprimer(id).catchError((Object e) {
+          debugPrint('Annonce Firestore non supprimée : $e');
+        }),
+      );
+    }
   }
 
   void remplacerAnnonce(MonAnnonce ancienne, AnnonceDemo nouvelle) {
     final int i = _mesAnnonces.indexOf(ancienne);
     if (i < 0) return;
+    final String? id = ancienne.annonce.id;
+    final AnnonceDemo maj = id != null ? nouvelle.avecId(id) : nouvelle;
+    final String statut = ancienne.statut == 'Brouillon'
+        ? 'Publiée'
+        : ancienne.statut;
     _mesAnnonces[i] = MonAnnonce(
-      annonce: nouvelle,
-      statut: ancienne.statut == 'Brouillon' ? 'Publiée' : ancienne.statut,
+      annonce: maj,
+      statut: statut,
       vues: ancienne.vues,
       candidatures: ancienne.candidatures,
     );
     final int j = _annonces.indexOf(ancienne.annonce);
     if (j >= 0) {
-      _annonces[j] = nouvelle;
-    } else if (_mesAnnonces[i].statut == 'Publiée') {
-      _annonces.insert(0, nouvelle);
+      _annonces[j] = maj;
+    } else if (statut == 'Publiée') {
+      _annonces.insert(0, maj);
     }
-    if (_favoris.remove(ancienne.annonce.cle)) _favoris.add(nouvelle.cle);
+    if (_favoris.remove(ancienne.annonce.cle)) _favoris.add(maj.cle);
     notifyListeners();
+
+    if (id != null && annoncesRepo != null) {
+      unawaited(
+        annoncesRepo!.mettreAJour(id, maj, statut: statut).catchError((
+          Object e,
+        ) {
+          debugPrint('Annonce Firestore non modifiée : $e');
+        }),
+      );
+    }
   }
 
   /// Brouillon de l'annonce en cours de création, entre l'étape « logement »
@@ -396,6 +678,7 @@ class EtatApp extends ChangeNotifier {
 
   void ajouterRegle(RegleDeVie regle) {
     _regles.add(regle);
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
@@ -403,11 +686,13 @@ class EtatApp extends ChangeNotifier {
     final int i = _regles.indexOf(ancienne);
     if (i < 0) return;
     _regles[i] = nouvelle;
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
   void supprimerRegle(RegleDeVie regle) {
     _regles.remove(regle);
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
@@ -420,8 +705,17 @@ class EtatApp extends ChangeNotifier {
   void deciderCandidature(CandidatureDemo c, {required bool accepter}) {
     final int i = _recues.indexOf(c);
     if (i < 0) return;
-    _recues[i] = c.copyWith(statut: accepter ? 'Acceptée' : 'Refusée');
+    final String statut = accepter ? 'Acceptée' : 'Refusée';
+    _recues[i] = c.copyWith(statut: statut);
     notifyListeners();
+
+    if (c.id != null && candidaturesRepo != null) {
+      unawaited(
+        candidaturesRepo!.decider(c.id!, statut).catchError((Object e) {
+          debugPrint('Décision candidature Firestore non enregistrée : $e');
+        }),
+      );
+    }
   }
 
   late List<CandidatureEnvoyee> _envoyees;
@@ -441,6 +735,24 @@ class EtatApp extends ChangeNotifier {
       ),
     );
     notifyListeners();
+
+    final String? uid = _uid;
+    if (uid != null && candidaturesRepo != null) {
+      unawaited(
+        candidaturesRepo!
+            .creer(
+              candidatUid: uid,
+              candidatNom: nomAffiche,
+              proprietaireUid: a.auteur,
+              annonceLibelle: a.libelleCourt,
+              date: 'Aujourd’hui',
+            )
+            .catchError((Object e) {
+              debugPrint('Candidature Firestore non créée : $e');
+              return '';
+            }),
+      );
+    }
   }
 
   // --- Messagerie ---------------------------------------------------------
@@ -505,8 +817,17 @@ class EtatApp extends ChangeNotifier {
       (ConversationDemo c) => c.interlocuteur == interlocuteur,
     );
     if (i < 0 || _conversations[i].nonLus == 0) return;
-    _conversations[i] = _conversations[i].copyWith(nonLus: 0);
+    final ConversationDemo maj = _conversations[i].copyWith(nonLus: 0);
+    _conversations[i] = maj;
     notifyListeners();
+
+    if (maj.id != null && messagerieRepo != null) {
+      unawaited(
+        messagerieRepo!.marquerLu(maj.id!).catchError((Object e) {
+          debugPrint('Statut lu Firestore non enregistré : $e');
+        }),
+      );
+    }
   }
 
   void envoyerMessage(String interlocuteur, String contenu, {String? heure}) {
@@ -519,22 +840,79 @@ class EtatApp extends ChangeNotifier {
     final int i = _conversations.indexWhere(
       (ConversationDemo c) => c.interlocuteur == interlocuteur,
     );
+    ConversationDemo? conv;
     if (i >= 0) {
-      final ConversationDemo c = _conversations
+      conv = _conversations
           .removeAt(i)
           .copyWith(dernierMessage: texte, heure: h, nonLus: 0);
-      _conversations.insert(0, c);
+      _conversations.insert(0, conv);
     }
     notifyListeners();
+
+    final String? uid = _uid;
+    final MessagerieRepository? repo = messagerieRepo;
+    if (uid == null || repo == null) return;
+    if (conv?.id != null) {
+      unawaited(
+        repo
+            .envoyerMessage(
+              conversationId: conv!.id!,
+              auteurUid: uid,
+              contenu: texte,
+              heure: h,
+            )
+            .catchError((Object e) {
+              debugPrint('Message Firestore non envoyé : $e');
+            }),
+      );
+    } else {
+      final String annonce = conv?.annonce ?? '';
+      unawaited(
+        repo
+            .creerConversation(
+              uid: uid,
+              interlocuteur: interlocuteur,
+              annonce: annonce,
+              dernierMessage: texte,
+              heure: h,
+            )
+            .then((String convId) {
+              final int idx = _conversations.indexWhere(
+                (ConversationDemo c) => c.interlocuteur == interlocuteur,
+              );
+              if (idx >= 0) {
+                _conversations[idx] = _conversations[idx].copyWith(id: convId);
+              }
+              return repo.envoyerMessage(
+                conversationId: convId,
+                auteurUid: uid,
+                contenu: texte,
+                heure: h,
+              );
+            })
+            .catchError((Object e) {
+              debugPrint('Conversation Firestore non créée : $e');
+            }),
+      );
+    }
   }
 
   /// Bloque une personne : la conversation disparaît de la messagerie.
   void bloquer(String interlocuteur) {
+    final ConversationDemo? conv = conversationAvec(interlocuteur);
     _conversations.removeWhere(
       (ConversationDemo c) => c.interlocuteur == interlocuteur,
     );
     _messages.remove(interlocuteur);
     notifyListeners();
+
+    if (conv?.id != null && messagerieRepo != null) {
+      unawaited(
+        messagerieRepo!.supprimer(conv!.id!).catchError((Object e) {
+          debugPrint('Conversation Firestore non supprimée : $e');
+        }),
+      );
+    }
   }
 
   static String _heureCourante() {
@@ -551,8 +929,17 @@ class EtatApp extends ChangeNotifier {
   void repondreAvis(AvisDemo a, String reponse) {
     final int i = _avis.indexOf(a);
     if (i < 0 || reponse.trim().isEmpty) return;
-    _avis[i] = a.copyWith(reponse: reponse.trim());
+    final String texte = reponse.trim();
+    _avis[i] = a.copyWith(reponse: texte);
     notifyListeners();
+
+    if (a.id != null && avisRepo != null) {
+      unawaited(
+        avisRepo!.repondre(a.id!, texte).catchError((Object e) {
+          debugPrint('Réponse avis Firestore non enregistrée : $e');
+        }),
+      );
+    }
   }
 
   /// Personnes déjà évaluées pendant la session (un seul avis par
@@ -562,6 +949,7 @@ class EtatApp extends ChangeNotifier {
 
   void publierEvaluation(String nom) {
     _evalues.add(nom);
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
@@ -571,6 +959,7 @@ class EtatApp extends ChangeNotifier {
 
   void verifierIdentite() {
     identiteVerifiee = true;
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
@@ -580,6 +969,7 @@ class EtatApp extends ChangeNotifier {
 
   void terminerCohabitation() {
     cohabitationEnCours = false;
+    _sauverEtatUtilisateur();
     notifyListeners();
   }
 
@@ -592,21 +982,104 @@ class EtatApp extends ChangeNotifier {
   void signaler(SignalementEnAttente s) {
     _signalements.insert(0, s);
     notifyListeners();
+
+    final String? uid = _uid;
+    if (uid != null && signalementsRepo != null) {
+      unawaited(
+        signalementsRepo!
+            .creer(uid, s)
+            .then((String id) {
+              final int i = _signalements.indexOf(s);
+              if (i >= 0) {
+                _signalements[i] = SignalementEnAttente(
+                  id: id,
+                  type: s.type,
+                  cible: s.cible,
+                  motif: s.motif,
+                  quand: s.quand,
+                );
+              }
+            })
+            .catchError((Object e) {
+              debugPrint('Signalement Firestore non créé : $e');
+            }),
+      );
+    }
   }
 
   void traiterSignalement(SignalementEnAttente s) {
     _signalements.remove(s);
     notifyListeners();
+
+    if (s.id != null && signalementsRepo != null) {
+      unawaited(
+        signalementsRepo!.supprimer(s.id!).catchError((Object e) {
+          debugPrint('Signalement Firestore non supprimé : $e');
+        }),
+      );
+    }
   }
 
   // --- Remise à zéro ------------------------------------------------------
 
-  /// Recharge les données de démonstration. Sert aussi entre deux tests.
+  /// Compte dont les données sont chargées (null : aucun).
+  String? _uidCharge;
+
+  /// Règles de vie proposées par défaut à un nouveau compte.
+  static List<RegleDeVie> _reglesParDefaut() {
+    const List<String> categories = <String>[
+      'Santé',
+      'Tranquillité',
+      'Propreté',
+      'Visites',
+      'Finances',
+    ];
+    return <RegleDeVie>[
+      for (int i = 0; i < DonneesDemo.reglesDeVie.length; i++)
+        RegleDeVie(
+          titre: DonneesDemo.reglesDeVie[i],
+          categorie: categories[i],
+          obligatoire: i < 3,
+        ),
+    ];
+  }
+
+  /// Données propres à un compte, vides : rien ne reste du compte précédent.
+  void _viderDonneesUtilisateur() {
+    unawaited(_convSub?.cancel());
+    _convSub = null;
+    _uidCharge = null;
+    _favoris = <String>{};
+    _colocsFavoris = <String>{};
+    alertesColocs = true;
+    _mesAnnonces = <MonAnnonce>[];
+    brouillon = null;
+    enEdition = null;
+    _regles = _reglesParDefaut();
+    _recues = <CandidatureDemo>[];
+    _envoyees = <CandidatureEnvoyee>[];
+    _conversations = <ConversationDemo>[];
+    _messages = <String, List<MessageDemo>>{};
+    _evalues = <String>{};
+    cohabitationEnCours = false;
+    identiteVerifiee = false;
+    _signalements = <SignalementEnAttente>[];
+  }
+
+  /// Remet l'état à zéro : données de démonstration en mode [demo] (et
+  /// entre deux tests), état vide avec Firebase.
   void reinitialiser() {
     _profil = null;
     onglet.value = Onglet.accueil;
     requeteRecherche.value = '';
     typeRecherche.value = null;
+    _viderDonneesUtilisateur();
+    if (!demo) {
+      _annonces = <AnnonceDemo>[];
+      _avis = <AvisDemo>[];
+      return;
+    }
+    _colocsFavoris = <String>{'Fatou S.'};
     _annonces = List<AnnonceDemo>.of(DonneesDemo.annonces);
     _favoris = <String>{
       for (final AnnonceDemo a in DonneesDemo.annonces)
@@ -619,29 +1092,12 @@ class EtatApp extends ChangeNotifier {
       'Indisponible',
     ];
     _mesAnnonces = <MonAnnonce>[
-      for (int i = 0; i < DonneesDemo.annonces.length; i++)
+      for (int i = 0; i < statuts.length; i++)
         MonAnnonce(
           annonce: DonneesDemo.annonces[i],
           statut: statuts[i],
           vues: <int>[86, 124, 0, 108][i],
           candidatures: <int>[3, 5, 0, 4][i],
-        ),
-    ];
-    brouillon = null;
-    enEdition = null;
-    const List<String> categories = <String>[
-      'Santé',
-      'Tranquillité',
-      'Propreté',
-      'Visites',
-      'Finances',
-    ];
-    _regles = <RegleDeVie>[
-      for (int i = 0; i < DonneesDemo.reglesDeVie.length; i++)
-        RegleDeVie(
-          titre: DonneesDemo.reglesDeVie[i],
-          categorie: categories[i],
-          obligatoire: i < 3,
         ),
     ];
     _recues = List<CandidatureDemo>.of(DonneesDemo.candidatures);

@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/etoiles_note.dart';
 import 'signalement_screen.dart';
+import '../widgets/verre.dart';
 
 /// Avis reçus par un utilisateur, avec répartition des notes.
 class AvisScreen extends StatelessWidget {
@@ -78,11 +79,8 @@ class AvisScreen extends StatelessWidget {
     ];
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.bordure),
-      ),
+      decoration: Carte.fond(rayon: 20),
+      foregroundDecoration: Carte.bord(rayon: 20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
@@ -91,8 +89,9 @@ class AvisScreen extends StatelessWidget {
               const Text(
                 '4,7',
                 style: TextStyle(
+                  fontFamily: 'Lexend',
                   fontSize: 36,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.bleuNuit,
                   height: 1,
                 ),
@@ -145,11 +144,8 @@ class AvisScreen extends StatelessWidget {
   Widget _carte(BuildContext context, AvisDemo avis) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.bordure),
-      ),
+      decoration: Carte.fond(rayon: 20),
+      foregroundDecoration: Carte.bord(rayon: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -182,7 +178,7 @@ class AvisScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.fond,
+                color: AppColors.fondRetrait,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -192,8 +188,8 @@ class AvisScreen extends StatelessWidget {
                     'Réponse du membre',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.sarcelle,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.texteDoux,
                     ),
                   ),
                   const SizedBox(height: 4),

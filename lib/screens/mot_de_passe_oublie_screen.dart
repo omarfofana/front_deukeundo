@@ -5,6 +5,7 @@ import '../data/auth_repository.dart';
 import '../data/etat_app.dart';
 import '../navigation.dart';
 import '../theme/app_colors.dart';
+import '../widgets/cadre_acces.dart';
 import '../widgets/champ_texte.dart';
 
 /// Page de réinitialisation du mot de passe.
@@ -55,65 +56,46 @@ class _MotDePasseOublieScreenState extends State<MotDePasseOublieScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(title: const Text('')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+    return CadreAcces(
+      titre: 'Mot de passe oublié',
+      accroche:
+          'Saisis l’e-mail de ton compte : nous t’envoyons un lien pour '
+          'choisir un nouveau mot de passe.',
+      formulaire: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.sarcelleVoile,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.lock_reset_rounded,
-                color: AppColors.sarcelle,
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            'Mot de passe oublié',
-            style: Theme.of(context).textTheme.displaySmall,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Saisissez l’adresse e-mail de votre compte. Nous vous enverrons '
-            'un lien pour choisir un nouveau mot de passe.',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 28),
           ChampTexte(
             libelle: 'Adresse e-mail',
-            placeholder: 'vous@exemple.sn',
+            placeholder: 'nom@exemple.sn',
             icone: Icons.mail_outline_rounded,
             clavier: TextInputType.emailAddress,
             controleur: _email,
             erreur: _erreur,
+            indicesRemplissage: const <String>[AutofillHints.email],
           ),
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _enCours ? null : _envoyer,
-            child: _enCours
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Envoyer le lien'),
+          BoutonAcces(
+            libelle: 'Envoyer le lien',
+            enCours: _enCours,
+            onPressed: _envoyer,
           ),
           const SizedBox(height: 14),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text('Revenir à la connexion'),
+          const Text(
+            'Compte créé avec un numéro de téléphone ? Écris-nous depuis '
+            '« Aide et sécurité » pour le récupérer.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 18 / 13,
+              color: AppColors.texteDoux,
+            ),
           ),
         ],
+      ),
+      pied: LienAcces(
+        question: 'Tu t’en souviens ?',
+        lien: 'Revenir à la connexion',
+        onTap: () => Navigator.of(context).maybePop(),
       ),
     );
   }

@@ -1,32 +1,119 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/verre.dart';
 import 'app_colors.dart';
 
-/// Thème Deukendo premium : fond papier, encre bleu nuit, accents rares.
+/// Thème Deukeundo — charte « Marine & Coucher de soleil ».
 ///
-/// Typographie serrée et contrastée, rayons généreux, bordures à peine
-/// visibles relayées par des ombres très diffuses.
+/// Lexend pour les titres et les boutons, Inter pour le texte courant.
+/// Fond gris bleuté clair, cartes blanches à filet bleu pâle, texte et
+/// boutons marine, accents orange, rouge et jaune.
+/// Hiérarchie typographique de la charte (page 04).
+abstract final class Typo {
+  /// Titre 1 — Lexend 600 · 44/52 : « Trouve ta coloc ».
+  static const TextStyle titre1 = TextStyle(
+    fontFamily: AppTheme.policeTitres,
+    fontSize: 44,
+    height: 52 / 44,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.5,
+    color: AppColors.texte,
+  );
+
+  /// Titre 2 — Lexend 600 · 30/38 : « Chambres disponibles ».
+  static const TextStyle titre2 = TextStyle(
+    fontFamily: AppTheme.policeTitres,
+    fontSize: 30,
+    height: 38 / 30,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.25,
+    color: AppColors.texte,
+  );
+
+  /// Titre 3 — Lexend 500 · 22/30 : « Détails du logement ».
+  static const TextStyle titre3 = TextStyle(
+    fontFamily: AppTheme.policeTitres,
+    fontSize: 22,
+    height: 30 / 22,
+    fontWeight: FontWeight.w500,
+    color: AppColors.texte,
+  );
+
+  /// Corps — Inter 400 · 16/24.
+  static const TextStyle corps = TextStyle(
+    fontFamily: AppTheme.policeTexte,
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w400,
+    color: AppColors.texteDoux,
+  );
+
+  /// Légende — Inter 400 · 13/18 : « Publié par … ».
+  static const TextStyle legende = TextStyle(
+    fontFamily: AppTheme.policeTexte,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w400,
+    color: AppColors.texteDoux,
+  );
+
+  /// Bouton — Lexend 600 · 16/20 : « Contacter ».
+  static const TextStyle bouton = TextStyle(
+    fontFamily: AppTheme.policeTitres,
+    fontSize: 16,
+    height: 20 / 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+  );
+}
+
 abstract final class AppTheme {
-  static const double rayon = 22;
-  static const double rayonMoyen = 16;
-  static const double rayonPetit = 12;
+  /// Cartes (16 px), champs et boutons (12 px), petits éléments (6 px),
+  /// comme dans le prototype Stitch.
+  static const double rayon = 16;
+  static const double rayonMoyen = 12;
+  static const double rayonPetit = 6;
+
+  /// Police des titres et des boutons.
+  static const String policeTitres = 'Lexend';
+
+  /// Police du texte courant.
+  static const String policeTexte = 'Inter';
 
   static ThemeData get light {
     final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: AppColors.bleuNuit,
       primary: AppColors.bleuNuit,
-      onPrimary: AppColors.creme,
-      secondary: AppColors.sarcelle,
+      onPrimary: Colors.white,
+      secondary: AppColors.orange,
       tertiary: AppColors.jaune,
       surface: AppColors.surface,
       onSurface: AppColors.texte,
       error: AppColors.danger,
     );
 
+    const TextStyle titre = TextStyle(
+      fontFamily: policeTitres,
+      color: AppColors.texte,
+    );
+    const TextStyle bouton = Typo.bouton;
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: policeTexte,
       scaffoldBackgroundColor: AppColors.fond,
+      // Pages qui glissent depuis la droite avec un léger décalage de la
+      // page précédente, comme sur iOS (et retour par glissement sur iOS).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
       appBarTheme: const AppBarTheme(
@@ -36,74 +123,32 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: AppColors.texte,
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
-        ),
+        titleTextStyle: Typo.titre3,
         iconTheme: IconThemeData(color: AppColors.texte, size: 22),
       ),
-      textTheme: const TextTheme(
-        displayMedium: TextStyle(
-          fontSize: 40,
-          fontWeight: FontWeight.w800,
-          color: AppColors.texte,
-          height: 1.05,
-          letterSpacing: -1.8,
-        ),
-        displaySmall: TextStyle(
-          fontSize: 32,
-          fontWeight: FontWeight.w800,
-          color: AppColors.texte,
-          height: 1.1,
-          letterSpacing: -1.3,
-        ),
-        headlineSmall: TextStyle(
-          fontSize: 23,
-          fontWeight: FontWeight.w800,
-          color: AppColors.texte,
-          height: 1.2,
-          letterSpacing: -0.8,
-        ),
-        titleLarge: TextStyle(
+      textTheme: TextTheme(
+        displayLarge: Typo.titre1,
+        displayMedium: Typo.titre1,
+        displaySmall: Typo.titre2,
+        headlineSmall: Typo.titre3,
+        titleLarge: titre.copyWith(
           fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: AppColors.texte,
-          letterSpacing: -0.4,
-        ),
-        titleMedium: TextStyle(
-          fontSize: 15.5,
-          fontWeight: FontWeight.w700,
-          color: AppColors.texte,
-          letterSpacing: -0.3,
-          height: 1.3,
-        ),
-        bodyLarge: TextStyle(
-          fontSize: 15.5,
-          color: AppColors.texteDoux,
-          height: 1.55,
-          letterSpacing: -0.1,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 14.5,
-          color: AppColors.texteDoux,
-          height: 1.55,
-          letterSpacing: -0.1,
-        ),
-        bodySmall: TextStyle(
-          fontSize: 12.5,
-          color: AppColors.texteEstompe,
-          height: 1.4,
-        ),
-        labelLarge: TextStyle(
-          fontSize: 14,
           fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+        ),
+        titleMedium: titre.copyWith(
+          fontSize: 15.5,
+          fontWeight: FontWeight.w600,
+          height: 1.3,
           letterSpacing: -0.1,
         ),
-        labelSmall: TextStyle(
+        bodyLarge: Typo.corps,
+        bodyMedium: Typo.corps,
+        bodySmall: Typo.legende,
+        labelLarge: Typo.bouton,
+        labelSmall: titre.copyWith(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: AppColors.texteEstompe,
           letterSpacing: 1.2,
         ),
@@ -112,62 +157,52 @@ abstract final class AppTheme {
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
+          horizontal: 14,
+          vertical: 14,
         ),
         hintStyle: const TextStyle(
+          fontFamily: policeTexte,
           color: AppColors.texteEstompe,
-          fontSize: 14.5,
+          fontSize: 16,
         ),
         prefixIconColor: AppColors.texteEstompe,
         suffixIconColor: AppColors.texteEstompe,
-        border: _bordure(AppColors.bordure),
-        enabledBorder: _bordure(AppColors.bordure),
-        focusedBorder: _bordure(AppColors.bleuNuit, epaisseur: 1.4),
+        border: _bordure(AppColors.bordureForte),
+        enabledBorder: _bordure(AppColors.bordureForte),
+        focusedBorder: _bordure(AppColors.bleuNuit, epaisseur: 1.5),
         errorBorder: _bordure(AppColors.danger),
-        focusedErrorBorder: _bordure(AppColors.danger, epaisseur: 1.4),
+        focusedErrorBorder: _bordure(AppColors.danger, epaisseur: 1.5),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.bleuNuit,
-          foregroundColor: AppColors.creme,
+          foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.bordure,
-          minimumSize: const Size.fromHeight(56),
+          disabledForegroundColor: AppColors.texteEstompe,
+          minimumSize: const Size.fromHeight(48),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(rayonMoyen),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-          ),
+          textStyle: bouton,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.texte,
           backgroundColor: AppColors.surface,
-          minimumSize: const Size.fromHeight(56),
-          side: const BorderSide(color: AppColors.bordureForte),
+          minimumSize: const Size.fromHeight(48),
+          side: const BorderSide(color: AppColors.bordure),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(rayonMoyen),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-          ),
+          textStyle: bouton,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.sarcelleProfond,
-          textStyle: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.1,
-          ),
+          foregroundColor: AppColors.lien,
+          textStyle: bouton.copyWith(fontSize: 14),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -176,20 +211,24 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shadowColor: const Color(0x260F2234),
+        shadowColor: const Color(0x26003049),
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(rayon),
-          side: const BorderSide(color: AppColors.bordure, width: 0.8),
-        ),
+        shape: Carte.forme(rayon: rayon),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.fondRetrait,
         selectedColor: AppColors.bleuNuit,
         labelStyle: const TextStyle(
+          fontFamily: policeTexte,
           color: AppColors.texte,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontFamily: policeTexte,
+          color: Colors.white,
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
         ),
@@ -203,7 +242,7 @@ abstract final class AppTheme {
               ? AppColors.bleuNuit
               : Colors.transparent,
         ),
-        checkColor: const WidgetStatePropertyAll<Color>(AppColors.creme),
+        checkColor: const WidgetStatePropertyAll<Color>(Colors.white),
         side: const BorderSide(color: AppColors.bordureForte, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
@@ -211,7 +250,7 @@ abstract final class AppTheme {
         thumbColor: const WidgetStatePropertyAll<Color>(Colors.white),
         trackColor: WidgetStateProperty.resolveWith<Color>(
           (Set<WidgetState> etats) => etats.contains(WidgetState.selected)
-              ? AppColors.sarcelle
+              ? AppColors.orange
               : AppColors.bordureForte,
         ),
         trackOutlineColor: const WidgetStatePropertyAll<Color>(
@@ -226,15 +265,15 @@ abstract final class AppTheme {
         inactiveTrackColor: AppColors.bordure,
         thumbColor: AppColors.bleuNuit,
         trackHeight: 3,
-        overlayColor: Color(0x141E3D59),
+        overlayColor: Color(0x14003049),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.sarcelle,
+        color: AppColors.orange,
         linearTrackColor: AppColors.bordure,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.bordure,
-        thickness: 0.8,
+        thickness: 1,
         space: 1,
       ),
       listTileTheme: const ListTileThemeData(
@@ -250,17 +289,25 @@ abstract final class AppTheme {
       tabBarTheme: const TabBarThemeData(
         labelColor: AppColors.texte,
         unselectedLabelColor: AppColors.texteEstompe,
-        indicatorColor: AppColors.bleuNuit,
+        indicatorColor: AppColors.orange,
         dividerColor: AppColors.bordure,
-        labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        unselectedLabelStyle: TextStyle(
+        labelStyle: TextStyle(
+          fontFamily: policeTitres,
           fontSize: 14,
           fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontFamily: policeTitres,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.encre,
-        contentTextStyle: const TextStyle(color: AppColors.creme),
+        contentTextStyle: const TextStyle(
+          fontFamily: policeTexte,
+          color: AppColors.blanc,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(rayonPetit),

@@ -57,8 +57,8 @@ class TitreSection extends StatelessWidget {
                     action!,
                     style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.texte,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.bleu,
                       letterSpacing: -0.1,
                     ),
                   ),
@@ -66,7 +66,7 @@ class TitreSection extends StatelessWidget {
                   const Icon(
                     Icons.arrow_forward_rounded,
                     size: 15,
-                    color: AppColors.texte,
+                    color: AppColors.bleu,
                   ),
                 ],
               ),

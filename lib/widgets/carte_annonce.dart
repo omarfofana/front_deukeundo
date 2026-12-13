@@ -3,21 +3,46 @@ import 'package:material_ui/material_ui.dart';
 import '../data/donnees_demo.dart';
 import '../data/etat_app.dart';
 import '../theme/app_colors.dart';
+import 'avatar_utilisateur.dart';
+import 'en_tete.dart';
 import 'format.dart';
 import 'photo_placeholder.dart';
+import 'verre.dart';
+import 'animations.dart';
 
-/// Carte d'annonce utilisée dans l'accueil, la recherche et les favoris.
+/// Carte d'annonce du prototype : photo avec compatibilité et cœur, titre et
+/// prix, puis colocataires et bouton d'action.
+///
+/// La version compacte (une ligne avec vignette) sert à la recherche
+/// avancée.
 class CarteAnnonce extends StatelessWidget {
   const CarteAnnonce({
     super.key,
     required this.annonce,
     this.compacte = false,
     this.onTap,
+    this.action = 'Voir',
+    this.onAction,
+    this.pied,
+    this.hauteurPhoto = 176,
   });
 
   final AnnonceDemo annonce;
   final bool compacte;
+
+  /// Toucher la carte (ouvre l'annonce).
   final VoidCallback? onTap;
+
+  /// Libellé du bouton en bas à droite (« Voir », « Contacter »).
+  final String action;
+
+  /// Action du bouton ; par défaut, la même que [onTap].
+  final VoidCallback? onAction;
+
+  /// Texte en bas à gauche à la place des colocataires
+  /// (« Disponible 1er décembre »).
+  final String? pied;
+  final double hauteurPhoto;
 
   int get _teinte => annonce.titre.length;
 
@@ -27,12 +52,14 @@ class CarteAnnonce extends StatelessWidget {
       listenable: EtatApp.instance,
       builder: (BuildContext context, _) {
         final bool favori = EtatApp.instance.estFavori(annonce);
-        return GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: compacte
-              ? _versionCompacte(context, favori)
-              : _versionComplete(context, favori),
+        return Pression(
+          child: GestureDetector(
+            onTap: onTap,
+            behavior: HitTestBehavior.opaque,
+            child: compacte
+                ? _versionCompacte(context, favori)
+                : _versionComplete(context, favori),
+          ),
         );
       },
     );
@@ -50,157 +77,139 @@ class CarteAnnonce extends StatelessWidget {
     );
   }
 
+  /// « 14 m² meublée · Coloc de 3 · Libre 1er décembre »
+  String get _resume {
+    final List<String> morceaux = <String>[
+      if (annonce.surface > 0)
+        '${annonce.surface} m²${annonce.meuble ? ' meublée' : ''}',
+      'Coloc de ${annonce.colocataires.length + 1}',
+      annonce.disponibleLe == 'Immédiatement'
+          ? 'Libre maintenant'
+          : 'Libre ${annonce.disponibleLe}',
+    ];
+    return morceaux.join(' · ');
+  }
+
   Widget _versionComplete(BuildContext context, bool favori) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.bordure, width: 0.8),
-        boxShadow: AppOmbres.douce,
-      ),
-      padding: const EdgeInsets.all(8),
+      clipBehavior: Clip.antiAlias,
+      decoration: Carte.fond(rayon: 16),
+      foregroundDecoration: Carte.bord(rayon: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Stack(
             children: <Widget>[
-              PhotoPlaceholder(hauteur: 176, rayon: 18, teinte: _teinte),
+              PhotoPlaceholder(
+                hauteur: hauteurPhoto,
+                rayon: 0,
+                teinte: _teinte,
+                image: annonce.photo(0),
+              ),
+              if (annonce.compatibilite > 0)
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: BadgeCompatibilite(annonce.compatibilite),
+                ),
               Positioned(
                 top: 12,
-                left: 12,
-                child: _pastille(
-                  icone: Icons.event_available_rounded,
-                  texte: 'Dès le ${annonce.disponibleLe}',
-                ),
-              ),
-              Positioned(
-                top: 10,
-                right: 10,
+                right: 12,
                 child: _boutonFavori(
                   favori: favori,
                   enfant: Container(
-                    width: 38,
-                    height: 38,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.surface.withValues(alpha: 0.92),
+                      color: AppColors.surface,
                       shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.bordure),
                     ),
-                    child: Icon(
-                      favori
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_outline_rounded,
-                      size: 19,
-                      color: favori ? AppColors.danger : AppColors.texte,
+                    child: IconeRebond(
+                      child: Icon(
+                        key: ValueKey<bool>(favori),
+                        favori
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_outline_rounded,
+                        size: 18,
+                        color: favori ? AppColors.danger : AppColors.texte,
+                      ),
                     ),
                   ),
-                ),
-              ),
-              Positioned(
-                bottom: 12,
-                left: 12,
-                child: Row(
-                  children: <Widget>[
-                    for (int i = 0; i < 4; i++)
-                      Container(
-                        width: i == 0 ? 16 : 6,
-                        height: 6,
-                        margin: const EdgeInsets.only(right: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: i == 0 ? 0.95 : 0.55,
-                          ),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                  ],
                 ),
               ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
+            padding: const EdgeInsets.all(16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Expanded(
-                      child: Text(
-                        annonce.titre,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.texte,
-                          letterSpacing: -0.4,
-                          height: 1.25,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            annonce.titreCarte,
+                            style: const TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 18,
+                              height: 24 / 18,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.texte,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _resume,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 20 / 14,
+                              color: AppColors.texteDoux,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    _note(),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        Text(
+                          formatFcfa(annonce.prix),
+                          style: const TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 16,
+                            height: 24 / 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.texte,
+                            fontFeatures: <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        const Text(
+                          'par mois',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.texteDoux,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${annonce.quartier}, ${annonce.ville}  ·  ${annonce.type}  ·  '
-                  '${annonce.chambres} ch.',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.texteDoux),
-                ),
-                const SizedBox(height: 14),
-                const Divider(),
+                const SizedBox(height: 12),
+                const Filet(),
                 const SizedBox(height: 12),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: <InlineSpan>[
-                            TextSpan(
-                              text: formatFcfa(annonce.coutTotal),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.texte,
-                                letterSpacing: -0.6,
-                              ),
-                            ),
-                            const TextSpan(
-                              text: '  / mois',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: AppColors.texteEstompe,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.sarcelleVoile,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Text(
-                        'Charges incluses',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.sarcelleProfond,
-                        ),
-                      ),
-                    ),
+                    Expanded(child: _basGauche()),
+                    const SizedBox(width: 12),
+                    BoutonCompact(action, onPressed: onAction ?? onTap),
                   ],
                 ),
               ],
@@ -211,58 +220,51 @@ class CarteAnnonce extends StatelessWidget {
     );
   }
 
-  Widget _pastille({required IconData icone, required String texte}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icone, size: 13, color: AppColors.sarcelleProfond),
-          const SizedBox(width: 5),
-          Text(
-            texte,
-            style: const TextStyle(
-              color: AppColors.texte,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _note() {
-    if (annonce.nombreAvis == 0) {
-      return const Text(
-        'Nouveau',
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: AppColors.sarcelleProfond,
-        ),
-      );
+  /// Avatars des colocataires et leurs prénoms, ou l'annonceur.
+  Widget _basGauche() {
+    const TextStyle style = TextStyle(fontSize: 13, color: AppColors.texteDoux);
+    if (pied != null) {
+      return Text(pied!, style: style);
     }
+    final List<ColocataireDemo> colocs = annonce.colocataires;
+    final List<String> noms = colocs.isEmpty
+        ? <String>[annonce.auteur]
+        : colocs.map((ColocataireDemo c) => c.prenom).toList();
+    final String texte = colocs.isEmpty
+        ? 'Publié par ${annonce.auteur.split(' ').first}'
+        : colocs.length == 1
+        ? 'Avec ${noms.first}'
+        : '${noms.take(colocs.length - 1).join(', ')} & ${noms.last}';
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Icon(Icons.star_rounded, size: 16, color: AppColors.jaune),
-        const SizedBox(width: 3),
-        Text(
-          annonce.note.toStringAsFixed(1),
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: AppColors.texte,
+        SizedBox(
+          width: 32.0 + (noms.length.clamp(1, 3) - 1) * 24,
+          height: 32,
+          child: Stack(
+            children: <Widget>[
+              for (int i = 0; i < noms.length.clamp(1, 3); i++)
+                Positioned(
+                  left: i * 24.0,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: AvatarUtilisateur(nom: noms[i], taille: 28),
+                  ),
+                ),
+            ],
           ),
         ),
-        Text(
-          ' (${annonce.nombreAvis})',
-          style: const TextStyle(fontSize: 12, color: AppColors.texteEstompe),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            texte,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
         ),
       ],
     );
@@ -271,18 +273,19 @@ class CarteAnnonce extends StatelessWidget {
   Widget _versionCompacte(BuildContext context, bool favori) {
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.bordure, width: 0.8),
-        boxShadow: AppOmbres.douce,
-      ),
+      decoration: Carte.fond(rayon: 20),
+      foregroundDecoration: Carte.bord(rayon: 20),
       child: Row(
         children: <Widget>[
           SizedBox(
             width: 92,
             height: 92,
-            child: PhotoPlaceholder(hauteur: 92, rayon: 14, teinte: _teinte),
+            child: PhotoPlaceholder(
+              hauteur: 92,
+              rayon: 14,
+              teinte: _teinte,
+              image: annonce.photo(0),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -308,10 +311,11 @@ class CarteAnnonce extends StatelessWidget {
                       TextSpan(
                         text: formatFcfa(annonce.coutTotal),
                         style: const TextStyle(
+                          fontFamily: 'Lexend',
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.texte,
-                          letterSpacing: -0.4,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const TextSpan(
@@ -331,12 +335,15 @@ class CarteAnnonce extends StatelessWidget {
             favori: favori,
             enfant: Padding(
               padding: const EdgeInsets.all(6),
-              child: Icon(
-                favori
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_outline_rounded,
-                size: 20,
-                color: favori ? AppColors.danger : AppColors.texteEstompe,
+              child: IconeRebond(
+                child: Icon(
+                  key: ValueKey<bool>(favori),
+                  favori
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_outline_rounded,
+                  size: 20,
+                  color: favori ? AppColors.danger : AppColors.texteEstompe,
+                ),
               ),
             ),
           ),

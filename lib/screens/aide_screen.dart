@@ -5,6 +5,7 @@ import '../theme/app_colors.dart';
 import '../widgets/surface_premium.dart';
 import '../widgets/titre_section.dart';
 import 'signalement_screen.dart';
+import '../widgets/verre.dart';
 
 /// Conseils de sécurité et questions fréquentes.
 class AideScreen extends StatelessWidget {
@@ -50,13 +51,8 @@ class AideScreen extends StatelessWidget {
         children: <Widget>[
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.jauneVoile,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: AppColors.jaune.withValues(alpha: 0.35),
-              ),
-            ),
+            decoration: Carte.fond(rayon: 20),
+            foregroundDecoration: Carte.bord(rayon: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -64,7 +60,7 @@ class AideScreen extends StatelessWidget {
                   children: <Widget>[
                     const Icon(
                       Icons.shield_outlined,
-                      color: AppColors.or,
+                      color: AppColors.bleuNuit,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -86,7 +82,7 @@ class AideScreen extends StatelessWidget {
                           child: Icon(
                             Icons.check_rounded,
                             size: 16,
-                            color: AppColors.or,
+                            color: AppColors.bleuNuit,
                           ),
                         ),
                         const SizedBox(width: 8),

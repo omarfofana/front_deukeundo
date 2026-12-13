@@ -5,11 +5,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function connecte() {
+      return request.auth != null;
+    }
+
     // Profil d'un utilisateur : lisible et modifiable uniquement par
     // le propriétaire du compte.
     match /utilisateurs/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
+      allow read, delete: if connecte() && request.auth.uid == uid;
+      allow create, update: if connecte()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly([
              'prenom', 'nom', 'email', 'telephone', 'role', 'aPropos',
@@ -17,9 +21,68 @@ service cloud.firestore {
            ])
         && request.resource.data.prenom is string
         && request.resource.data.role in ['Colocataire', 'Propriétaire'];
+
+      // Préférences et état privé (favoris, règles de vie, évaluations).
+      match /prive/{docId} {
+        allow read, write: if connecte() && request.auth.uid == uid;
+      }
     }
 
-    // Tout le reste est fermé tant qu'il n'est pas explicitement ouvert.
+    // Annonces : les annonces publiées sont lisibles par tous ; seul le
+    // propriétaire peut créer, modifier ou supprimer les siennes.
+    match /annonces/{annonceId} {
+      allow read: if resource.data.statut == 'Publiée'
+        || (connecte() && resource.data.proprietaireUid == request.auth.uid);
+      allow create: if connecte()
+        && request.resource.data.proprietaireUid == request.auth.uid
+        && request.resource.data.statut in ['Publiée', 'Brouillon', 'Indisponible'];
+      allow update, delete: if connecte()
+        && resource.data.proprietaireUid == request.auth.uid;
+    }
+
+    // Candidatures : visibles par le candidat et le propriétaire.
+    match /candidatures/{candidatureId} {
+      allow read: if connecte()
+        && (resource.data.candidatUid == request.auth.uid
+            || resource.data.proprietaireUid == request.auth.uid);
+      allow create: if connecte()
+        && request.resource.data.candidatUid == request.auth.uid
+        && request.resource.data.statut == 'En attente';
+      allow update: if connecte()
+        && resource.data.proprietaireUid == request.auth.uid
+        && request.resource.data.statut in ['Acceptée', 'Refusée'];
+    }
+
+    // Conversations et messages : réservés aux participants.
+    match /conversations/{conversationId} {
+      allow read, update, delete: if connecte()
+        && request.auth.uid in resource.data.participants;
+      allow create: if connecte()
+        && request.auth.uid in request.resource.data.participants;
+
+      match /messages/{messageId} {
+        allow read, create: if connecte()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+      }
+    }
+
+    // Avis : lisibles par tous, créés par un utilisateur connecté.
+    match /avis/{avisId} {
+      allow read: if true;
+      allow create: if connecte()
+        && request.resource.data.auteurUid == request.auth.uid;
+      allow update: if connecte();
+    }
+
+    // Signalements : créés et consultés par leur auteur.
+    match /signalements/{signalementId} {
+      allow read, delete: if connecte()
+        && resource.data.auteurUid == request.auth.uid;
+      allow create: if connecte()
+        && request.resource.data.auteurUid == request.auth.uid;
+    }
+
+    // Tout le reste est fermé par défaut.
     match /{document=**} {
       allow read, write: if false;
     }

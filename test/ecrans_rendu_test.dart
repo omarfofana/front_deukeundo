@@ -10,9 +10,9 @@ import 'package:front_deukeundo/screens/accueil_screen.dart';
 import 'package:front_deukeundo/screens/administration_screen.dart';
 import 'package:front_deukeundo/screens/aide_screen.dart';
 import 'package:front_deukeundo/screens/avis_screen.dart';
-import 'package:front_deukeundo/screens/bienvenue_screen.dart';
 import 'package:front_deukeundo/screens/candidatures_screen.dart';
 import 'package:front_deukeundo/screens/cohabitation_screen.dart';
+import 'package:front_deukeundo/screens/colocs_screen.dart';
 import 'package:front_deukeundo/screens/connexion_screen.dart';
 import 'package:front_deukeundo/screens/conversation_screen.dart';
 import 'package:front_deukeundo/screens/coquille_screen.dart';
@@ -35,11 +35,11 @@ import 'package:front_deukeundo/theme/app_theme.dart';
 
 void main() {
   final Map<String, Widget> ecrans = <String, Widget>{
-    'bienvenue': const BienvenueScreen(),
     'connexion': const ConnexionScreen(),
     'inscription': const InscriptionScreen(),
     'motDePasse': const MotDePasseOublieScreen(),
     'accueil': const AccueilScreen(),
+    'colocs': const ColocsScreen(),
     'recherche': const RechercheScreen(),
     'detailAnnonce': const DetailAnnonceScreen(),
     'publier': const PublierAnnonceScreen(),

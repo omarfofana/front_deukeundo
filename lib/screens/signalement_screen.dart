@@ -67,7 +67,6 @@ class _SignalementScreenState extends State<SignalementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
         leading: const CloseButton(),
         title: const Text('Signaler'),
@@ -116,12 +115,12 @@ class _SignalementScreenState extends State<SignalementScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: i == _motif
-                            ? AppColors.sarcelleVoile
+                            ? AppColors.fondRetrait
                             : AppColors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: i == _motif
-                              ? AppColors.sarcelle
+                              ? AppColors.bleuNuit
                               : AppColors.bordure,
                         ),
                       ),

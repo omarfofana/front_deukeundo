@@ -31,6 +31,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  # Transitions de page à la manière d’iOS (glisser pour revenir).
+  cupertino_ui: ^1.1.7
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -39,6 +41,8 @@ dependencies:
   firebase_auth: ^7.1.0
   cloud_firestore: ^7.2.0
   firebase_storage: ^14.1.0
+  # Logos vectoriels de la charte (assets/logo/*.svg).
+  flutter_svg: ^2.0.10
 
 dev_dependencies:
   flutter_test:
@@ -51,6 +55,25 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
+  # Génère les icônes d'application (iOS / Android) à partir du logo.
+  flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.0
+
+# Icônes d'application Deukendo — voir assets/logo/.
+# Régénérer après tout changement de logo : dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/logo/app-icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#003049"
+  adaptive_icon_foreground: "assets/logo/app-icon-foreground.png"
+  web:
+    generate: true
+    image_path: "assets/logo/app-icon.png"
+    background_color: "#F5F1E3"
+    theme_color: "#003049"
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -61,6 +84,21 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/logo/
+    # Photos des annonces de démonstration (JPEG 1280 px max).
+    - assets/images/annonces/
+
+  # Polices de la charte : Lexend (titres, boutons), Inter (texte courant).
+  # Fichiers variables : toutes les graisses sont dans un seul fichier.
+  fonts:
+    - family: Lexend
+      fonts:
+        - asset: assets/fonts/Lexend.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -92,3 +130,12 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Écran de lancement natif (avant que Flutter dessine) : même fond que
+# l'écran de lancement Flutter, pour éviter un flash blanc.
+# Générer avec : dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#003049"
+  android_12:
+    color: "#003049"
+  web: false

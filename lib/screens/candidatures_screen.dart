@@ -8,6 +8,7 @@ import '../widgets/avatar_utilisateur.dart';
 import '../widgets/badge_statut.dart';
 import '../widgets/etat_vide.dart';
 import 'conversation_screen.dart';
+import '../widgets/verre.dart';
 
 /// Candidatures : celles reçues (propriétaire) et celles envoyées (colocataire).
 class CandidaturesScreen extends StatelessWidget {
@@ -69,9 +70,13 @@ class CandidaturesScreen extends StatelessWidget {
           bottom: const TabBar(
             labelColor: AppColors.bleuNuit,
             unselectedLabelColor: AppColors.texteEstompe,
-            indicatorColor: AppColors.sarcelle,
+            indicatorColor: AppColors.bleuNuit,
             indicatorSize: TabBarIndicatorSize.tab,
-            labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            labelStyle: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
             tabs: <Widget>[
               Tab(text: 'Reçues'),
               Tab(text: 'Envoyées'),
@@ -108,11 +113,8 @@ class CandidaturesScreen extends StatelessWidget {
   Widget _carteRecue(BuildContext context, CandidatureDemo c) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.bordure),
-      ),
+      decoration: Carte.fond(rayon: 20),
+      foregroundDecoration: Carte.bord(rayon: 20),
       child: Column(
         children: <Widget>[
           Row(
@@ -179,11 +181,11 @@ class CandidaturesScreen extends StatelessWidget {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: OutlinedButton(
+                  child: TextButton(
                     onPressed: () => _decider(context, c, accepter: false),
-                    style: OutlinedButton.styleFrom(
+                    style: TextButton.styleFrom(
                       minimumSize: const Size.fromHeight(42),
-                      foregroundColor: AppColors.danger,
+                      foregroundColor: AppColors.texteDoux,
                     ),
                     child: const Text('Refuser'),
                   ),
@@ -236,11 +238,8 @@ class CandidaturesScreen extends StatelessWidget {
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.bordure),
-            ),
+            decoration: Carte.fond(rayon: 20),
+            foregroundDecoration: Carte.bord(rayon: 20),
             child: Row(
               children: <Widget>[
                 Expanded(

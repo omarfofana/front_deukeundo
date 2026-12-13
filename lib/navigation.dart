@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'theme/app_colors.dart';
+
 /// Ouvre un écran par-dessus l'écran courant.
 Future<T?> ouvrir<T>(BuildContext context, Widget ecran, {bool plein = false}) {
   return Navigator.of(context).push<T>(
@@ -43,7 +45,7 @@ Future<bool> confirmer(
         TextButton(
           onPressed: () => Navigator.of(context).pop(true),
           style: dangereux
-              ? TextButton.styleFrom(foregroundColor: const Color(0xFFD9512A))
+              ? TextButton.styleFrom(foregroundColor: AppColors.danger)
               : null,
           child: Text(action),
         ),

@@ -63,11 +63,31 @@ void main() {
   test('messages d’erreur Firebase en français', () {
     expect(
       messageErreurAuth(FirebaseAuthException(code: 'invalid-credential')),
-      'E-mail ou mot de passe incorrect.',
+      'Identifiant ou mot de passe incorrect.',
     );
     expect(
       messageErreurAuth(FirebaseAuthException(code: 'email-already-in-use')),
-      'Un compte existe déjà avec cette adresse e-mail.',
+      'Un compte existe déjà avec cet e-mail ou ce numéro.',
+    );
+  });
+
+  test('un numéro sénégalais devient un identifiant e-mail', () {
+    expect(
+      AuthRepository.emailDepuisIdentifiant('77 123 45 67'),
+      '221771234567@tel.deukeundo.app',
+    );
+    expect(
+      AuthRepository.emailDepuisIdentifiant('+221 77 123 45 67'),
+      '221771234567@tel.deukeundo.app',
+    );
+    expect(
+      AuthRepository.emailDepuisIdentifiant(' Awa@Exemple.SN '),
+      'awa@exemple.sn',
+    );
+    expect(AuthRepository.emailDepuisIdentifiant('77 12'), isNull);
+    expect(
+      AuthRepository.estAdresseTelephone('221771234567@tel.deukeundo.app'),
+      isTrue,
     );
   });
 }
